@@ -1,0 +1,3 @@
+@echo off
+echo Lancement de l'application RPG...
+mvn clean javafx:run

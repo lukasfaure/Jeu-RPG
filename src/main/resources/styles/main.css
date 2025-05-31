@@ -1,0 +1,59 @@
+.root {
+    -fx-font-family: "Arial";
+    -fx-background-color: #f5f5f5;
+}
+
+.button {
+    -fx-background-color: #4a6da7;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 8 15 8 15;
+    -fx-background-radius: 5;
+}
+
+.button:hover {
+    -fx-background-color: #5a7db7;
+}
+
+.button:pressed {
+    -fx-background-color: #3a5d97;
+}
+
+.label {
+    -fx-text-fill: #333333;
+}
+
+.progress-bar {
+    -fx-background-color: #e0e0e0;
+    -fx-background-radius: 5;
+}
+
+.progress-bar .bar {
+    -fx-background-radius: 5;
+}
+
+/* Styles spécifiques pour les équipes */
+.team-container {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #dddddd;
+    -fx-border-radius: 5;
+    -fx-padding: 10;
+}
+
+/* Styles pour le journal de combat */
+.combat-log {
+    -fx-font-size: 12px;
+}
+
+/* Styles pour les personnages */
+.character-warrior {
+    -fx-border-color: #a83232;
+}
+
+.character-wizard {
+    -fx-border-color: #3232a8;
+}
+
+.character-priest {
+    -fx-border-color: #32a832;
+}

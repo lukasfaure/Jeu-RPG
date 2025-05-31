@@ -7,7 +7,9 @@ public class Warrior extends GameCharacter {
 
     public Warrior(String name) {
         super(name);
-        strength = getLevel() * 10+new Random().nextInt(10);
+        strength = getLevel() * 10 + new Random().nextInt(10);
+        // Initialiser les points de vie du guerrier (plus élevés que les autres classes)
+        setHealth(100 + (getLevel() * 10));
     }
 
     public int getStrength() {
@@ -20,26 +22,28 @@ public class Warrior extends GameCharacter {
 
     @Override
     public int attack() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'attack'");
+        Random random = new Random();
+        // L'attaque est basée sur la force et le niveau, avec un facteur aléatoire
+        return strength + (getLevel() * 5) + random.nextInt(10);
     }
 
     @Override
     public int defense() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'defense'");
+        Random random = new Random();
+        // La défense est basée sur la force (mais moins que l'attaque) et le niveau
+        return (strength / 2) + (getLevel() * 3) + random.nextInt(5);
     }
 
     @Override
     public int damage(int damage) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'damage'");
+        // Les guerriers sont résistants et subissent moins de dégâts
+        return Math.max(1, damage - (getLevel() * 2));
     }
 
     @Override
     public void applyDamage(int damage) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'applyDamage'");
+        // Appliquer les dégâts à la santé
+        setHealth(Math.max(0, getHealth() - damage));
     }
     
     
