@@ -22,19 +22,19 @@ public class Wizard extends GameCharacter {
         this.intelligence = intelligence;
     }
 
-    @Override
-    public int attack() {
-        Random random = new Random();
-        // L'attaque d'un magicien est basée sur l'intelligence et peut être très puissante
-        return intelligence + (getLevel() * 7) + random.nextInt(15);
-    }
+    private static final Random RANDOM = new Random();
+    
+     @Override
+     public int attack() {
+         // L'attaque d'un magicien est basée sur l'intelligence et peut être très puissante
+        return intelligence + (getLevel() * 7) + RANDOM.nextInt(15);
+     }
 
-    @Override
-    public int defense() {
-        Random random = new Random();
-        // Les magiciens ont une défense faible
-        return (intelligence / 3) + (getLevel() * 2) + random.nextInt(5);
-    }
+@Override
+     public int defense() {
+         // Les magiciens ont une défense faible
+        return (intelligence / 3) + (getLevel() * 2) + RANDOM.nextInt(5);
+     }
 
     @Override
     public int damage(int damage) {

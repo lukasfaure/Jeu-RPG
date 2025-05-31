@@ -139,7 +139,9 @@ public class MainController {
         centerImageContainer.setAlignment(Pos.CENTER);
         
         // Charger l'image de combat
-        File combatImageFile = new File("c:/Users/charo/dev/cours/rpg2526/figures/quokkavsdragon.png");
+        InputStream imageStream = getClass().getResourceAsStream("/images/quokkavsdragon.png");
+        if (imageStream != null) {
+            combatImageView = new ImageView(new Image(imageStream));
         if (combatImageFile.exists()) {
             combatImageView = new ImageView(new Image(combatImageFile.toURI().toString()));
             combatImageView.setFitHeight(200);

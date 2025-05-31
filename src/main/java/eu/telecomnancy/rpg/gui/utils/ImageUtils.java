@@ -39,8 +39,7 @@ public class ImageUtils {
             imageCache.put(path, image);
             return image;
         } catch (Exception e) {
-            System.err.println("Error loading image: " + path);
-            e.printStackTrace();
+            System.err.println("Error loading image: " + path + " - " + e.getMessage());
             return null;
         }
     }
@@ -48,8 +47,8 @@ public class ImageUtils {
     /**
      * Retourne l'image correspondant au type de personnage.
      * 
-     * @param character le personnage
-     * @return l'image correspondante ou null si aucune image n'est disponible
+     * @param character le personnage dont on veut l'image
+     * @return l'image correspondante, ou null si le type de personnage n'est pas reconnu ou si l'image ne peut pas être chargée
      */
     public static Image getCharacterImage(GameCharacter character) {
         String basePath = "c:/Users/charo/dev/cours/rpg2526/figures/";

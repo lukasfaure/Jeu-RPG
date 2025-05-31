@@ -37,18 +37,25 @@ public class CharacterView extends VBox {
      */
     public CharacterView(GameCharacter character) {
         super(5);
+        if (character == null) {
+            throw new IllegalArgumentException("Character cannot be null");
+        }
         this.character = character;
         
         setPadding(new Insets(10));
         
         // Appliquer un style différent selon le type de personnage
         if (character instanceof Warrior) {
+            getStyleClass().add("character-view-warrior");
             setStyle("-fx-background-color: #ffe6e6; -fx-border-color: #a83232; -fx-border-radius: 5; -fx-border-width: 2;");
         } else if (character instanceof Wizard) {
+            getStyleClass().add("character-view-wizard");
             setStyle("-fx-background-color: #e6e6ff; -fx-border-color: #3232a8; -fx-border-radius: 5; -fx-border-width: 2;");
         } else if (character instanceof Priest) {
+            getStyleClass().add("character-view-priest");
             setStyle("-fx-background-color: #e6ffe6; -fx-border-color: #32a832; -fx-border-radius: 5; -fx-border-width: 2;");
         } else {
+            getStyleClass().add("character-view-default");
             setStyle("-fx-background-color: #e8e8e8; -fx-border-color: #cccccc; -fx-border-radius: 5;");
         }
         
@@ -134,7 +141,7 @@ public class CharacterView extends VBox {
         levelLabel.setText("Level: " + character.getLevel());
         
         int health = character.getHealth();
-        int maxHealth = 100; // À adapter selon votre logique de jeu
+        int maxHealth = 100; // Valeur par défaut pour la santé maximale
         
         healthLabel.setText(health + "/" + maxHealth);
         healthBar.setProgress((double) health / maxHealth);

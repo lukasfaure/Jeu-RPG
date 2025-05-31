@@ -20,12 +20,18 @@ public class SimpleTeamManager implements TeamManager {
         teams = new HashMap<>();
     }
     
-    @Override
-    public Team addTeam(String name) {
-        Team team = new Team(name);
-        teams.put(name, team);
-        return team;
-    }
+@Override
+     public Team addTeam(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Team name cannot be null or empty");
+        }
+        if (teams.containsKey(name)) {
+            throw new IllegalArgumentException("Team with name '" + name + "' already exists");
+        }
+         Team team = new Team(name);
+         teams.put(name, team);
+         return team;
+     }
     
     @Override
     public void removeTeam(Team team) {

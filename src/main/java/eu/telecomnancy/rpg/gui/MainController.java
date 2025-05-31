@@ -139,19 +139,37 @@ public class MainController {
         centerImageContainer.setAlignment(Pos.CENTER);
         
         // Charger l'image de combat
-        File combatImageFile = new File("c:/Users/charo/dev/cours/rpg2526/figures/quokkavsdragon.png");
-        if (combatImageFile.exists()) {
-            combatImageView = new ImageView(new Image(combatImageFile.toURI().toString()));
-            combatImageView.setFitHeight(200);
-            combatImageView.setFitWidth(200);
-            combatImageView.setPreserveRatio(true);
-            centerImageContainer.getChildren().add(combatImageView);
+        try {
+            // Essayer d'abord de charger depuis les ressources
+            java.net.URL imgUrl = getClass().getResource("/images/quokkavsdragon.png");
+            if (imgUrl != null) {
+                combatImageView = new ImageView(new Image(imgUrl.toExternalForm()));
+            } else {
+                // Fallback sur le chemin du fichier
+                File combatImageFile = new File("c:/Users/charo/dev/cours/rpg2526/figures/quokkavsdragon.png");
+                if (combatImageFile.exists()) {
+                    combatImageView = new ImageView(new Image(combatImageFile.toURI().toString()));
+                } else {
+                    System.err.println("Image de combat non trouvée");
+                }
+            }
             
-            // Ajouter un label pour indiquer le statut du combat
-            combatStatusLabel = new Label("Ready for Battle!");
-            combatStatusLabel.setFont(Font.font("Arial", FontWeight.BOLD, 14));
-            centerImageContainer.getChildren().add(combatStatusLabel);
+            // Configurer l'image si elle a été chargée
+            if (combatImageView != null) {
+                combatImageView.setFitHeight(200);
+                combatImageView.setFitWidth(200);
+                combatImageView.setPreserveRatio(true);
+                centerImageContainer.getChildren().add(combatImageView);
+            }
+        } catch (Exception e) {
+            System.err.println("Erreur lors du chargement de l'image de combat: " + e.getMessage());
         }
+            
+        // Ajouter un label de statut de combat
+        combatStatusLabel = new Label("Combat not started");
+        combatStatusLabel.setFont(Font.font("Arial", FontWeight.BOLD, 16));
+        combatStatusLabel.setTextFill(Color.GRAY);
+        centerImageContainer.getChildren().add(combatStatusLabel);
         
         teamsContainer.getChildren().addAll(team1Container, centerImageContainer, team2Container);
         mainPane.setCenter(teamsContainer);
@@ -249,11 +267,8 @@ public class MainController {
      */
     private void loadTestData() {
         // Créer deux équipes de test
-        teamManager.addTeam("Heroes");
-        teamManager.addTeam("Monsters");
-        
-        // Ajouter des personnages à l'équipe des héros
-        Team heroes = teamManager.addTeam("Heroes");
+        Team heroes   = teamManager.addTeam("Heroes");
+        Team monsters = teamManager.addTeam("Monsters");
         Warrior warrior1 = new Warrior("Aragorn");
         Wizard wizard1 = new Wizard("Gandalf");
         Priest priest1 = new Priest("Radagast");
@@ -262,7 +277,6 @@ public class MainController {
         teamManager.addCharacterToTeam(priest1, heroes);
         
         // Ajouter des personnages à l'équipe des monstres
-        Team monsters = teamManager.addTeam("Monsters");
         Warrior warrior2 = new Warrior("Troll");
         Warrior warrior3 = new Warrior("Goblin");
         Wizard wizard2 = new Wizard("Dark Mage");
@@ -341,11 +355,13 @@ public class MainController {
         updateTeamViews();
         
         // Animation de l'image de combat
-        RotateTransition rotateTransition = new RotateTransition(Duration.millis(300), combatImageView);
-        rotateTransition.setByAngle(15);
-        rotateTransition.setAutoReverse(true);
-        rotateTransition.setCycleCount(2);
-        rotateTransition.play();
+        if (combatImageView != null) {
+            RotateTransition rotateTransition = new RotateTransition(Duration.millis(300), combatImageView);
+            rotateTransition.setByAngle(15);
+            rotateTransition.setAutoReverse(true);
+            rotateTransition.setCycleCount(2);
+            rotateTransition.play();
+        }
     }
     
     /**
