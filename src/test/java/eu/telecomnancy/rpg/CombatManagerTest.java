@@ -1,0 +1,167 @@
+package eu.telecomnancy.rpg;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import eu.telecomnancy.rpg.impl.SimpleCombatManager;
+import eu.telecomnancy.rpg.impl.SimpleCombatManager.CombatListener;
+
+class CombatManagerTest {
+    private CombatManager combatManager;
+    private Team team1;
+    private Team team2;
+    private Warrior warrior1;
+    private Wizard wizard1;
+    private Warrior warrior2;
+    private Wizard wizard2;
+    private List<String> combatEvents;
+    
+    @BeforeEach
+    void setUp() {
+        combatManager = new SimpleCombatManager();
+        
+        // Créer les équipes
+        team1 = new Team("Team1");
+        team2 = new Team("Team2");
+        
+        // Créer les personnages
+        warrior1 = new Warrior("Warrior1");
+        wizard1 = new Wizard("Wizard1");
+        warrior2 = new Warrior("Warrior2");
+        wizard2 = new Wizard("Wizard2");
+        
+        // Ajouter les personnages aux équipes
+        team1.addPlayer(warrior1);
+        team1.addPlayer(wizard1);
+        team2.addPlayer(warrior2);
+        team2.addPlayer(wizard2);
+        
+        // Configurer un écouteur pour les événements de combat
+        combatEvents = new ArrayList<>();
+        ((SimpleCombatManager) combatManager).addCombatListener(new CombatListener() {
+            @Override
+            public void onCombatEvent(String message) {
+                combatEvents.add(message);
+            }
+        });
+    }
+    
+    @Test
+    void testStartCombat() {
+        combatManager.startCombat(team1, team2);
+        
+        assertTrue(combatManager.isCombatInProgress());
+        assertSame(team1, combatManager.getTeam1());
+        assertSame(team2, combatManager.getTeam2());
+        assertNull(combatManager.getWinner());
+        assertNull(combatManager.getLoser());
+        
+        // Vérifier que l'événement de début de combat a été émis
+        assertTrue(combatEvents.size() > 0);
+        assertTrue(combatEvents.get(0).contains("Combat started"));
+    }
+    
+    @Test
+    void testStopCombat() {
+        combatManager.startCombat(team1, team2);
+        assertTrue(combatManager.isCombatInProgress());
+        
+        combatManager.stopCombat();
+        
+        assertFalse(combatManager.isCombatInProgress());
+        
+        // Vérifier que l'événement de fin de combat a été émis
+        assertTrue(combatEvents.size() > 1);
+        assertTrue(combatEvents.get(combatEvents.size() - 1).contains("Combat stopped"));
+    }
+    
+    @Test
+    void testExecuteTurn() {
+        combatManager.startCombat(team1, team2);
+        
+        // Enregistrer la santé initiale
+        int initialHealthWarrior2 = warrior2.getHealth();
+        int initialHealthWizard2 = wizard2.getHealth();
+        
+        // Exécuter un tour de l'équipe 1 contre l'équipe 2
+        combatManager.executeTurn(team1, team2);
+        
+        // Vérifier que des dégâts ont été infligés à l'équipe 2
+        boolean damageDealt = (warrior2.getHealth() < initialHealthWarrior2) || 
+                             (wizard2.getHealth() < initialHealthWizard2);
+        
+        assertTrue(damageDealt, "L'équipe 1 devrait infliger des dégâts à l'équipe 2");
+        
+        // Vérifier que des événements de combat ont été émis
+        assertTrue(combatEvents.size() > 1);
+        assertTrue(combatEvents.stream().anyMatch(event -> event.contains("attacks")));
+    }
+    
+    @Test
+    void testNextTurn() {
+        combatManager.startCombat(team1, team2);
+        
+        // Enregistrer la santé initiale
+        int initialHealthWarrior1 = warrior1.getHealth();
+        int initialHealthWizard1 = wizard1.getHealth();
+        int initialHealthWarrior2 = warrior2.getHealth();
+        int initialHealthWizard2 = wizard2.getHealth();
+        
+        // Exécuter un tour complet (équipe 1 attaque, puis équipe 2 attaque)
+        combatManager.nextTurn();
+        
+        // Vérifier que des dégâts ont été infligés aux deux équipes
+        boolean team1Damaged = (warrior1.getHealth() < initialHealthWarrior1) || 
+                              (wizard1.getHealth() < initialHealthWizard1);
+        boolean team2Damaged = (warrior2.getHealth() < initialHealthWarrior2) || 
+                              (wizard2.getHealth() < initialHealthWizard2);
+        
+        assertTrue(team1Damaged || team2Damaged, "Au moins une équipe devrait subir des dégâts");
+        
+        // Vérifier que des événements de combat ont été émis
+        assertTrue(combatEvents.size() > 2);
+    }
+    
+    @Test
+    void testCombatUntilVictory() {
+        combatManager.startCombat(team1, team2);
+        
+        // Simuler un combat jusqu'à la victoire
+        // Pour accélérer le test, on réduit la santé d'une équipe
+        warrior2.setHealth(1);
+        wizard2.setHealth(1);
+        
+        // Exécuter un tour
+        combatManager.nextTurn();
+        
+        // Vérifier que le combat est terminé
+        assertFalse(combatManager.isCombatInProgress());
+        assertNotNull(combatManager.getWinner());
+        assertNotNull(combatManager.getLoser());
+        assertSame(team1, combatManager.getWinner());
+        assertSame(team2, combatManager.getLoser());
+        
+        // Vérifier que des événements de fin de combat ont été émis
+        assertTrue(combatEvents.stream().anyMatch(event -> event.contains("wins")));
+    }
+    
+    @Test
+    void testNoActionWhenCombatNotInProgress() {
+        // Essayer d'exécuter un tour sans avoir démarré de combat
+        combatManager.nextTurn();
+        
+        // Vérifier qu'un message d'erreur a été émis
+        assertTrue(combatEvents.size() > 0);
+        assertTrue(combatEvents.get(0).contains("No combat in progress"));
+    }
+}
