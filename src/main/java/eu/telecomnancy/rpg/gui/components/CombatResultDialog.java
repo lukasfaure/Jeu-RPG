@@ -61,14 +61,18 @@ public class CombatResultDialog {
         titleLabel.setTextAlignment(TextAlignment.CENTER);
         
         // Image de victoire
-        String imagePath = "c:/Users/charo/dev/cours/rpg2526/figures/quokkavsdragon.png";
-        File imageFile = new File(imagePath);
-        if (imageFile.exists()) {
-            ImageView victoryImage = new ImageView(new Image(imageFile.toURI().toString()));
-            victoryImage.setFitHeight(150);
-            victoryImage.setFitWidth(150);
-            victoryImage.setPreserveRatio(true);
-            mainLayout.getChildren().add(victoryImage);
+        try {
+            // Charger l'image depuis les ressources
+            java.net.URL imgUrl = getClass().getResource("/images/quokkavsdragon.png");
+            if (imgUrl != null) {
+                ImageView victoryImage = new ImageView(new Image(imgUrl.toExternalForm()));
+                victoryImage.setFitHeight(150);
+                victoryImage.setFitWidth(150);
+                victoryImage.setPreserveRatio(true);
+                mainLayout.getChildren().add(victoryImage);
+            }
+        } catch (Exception e) {
+            System.err.println("Erreur lors du chargement de l'image de victoire: " + e.getMessage());
         }
         
         // Résultat

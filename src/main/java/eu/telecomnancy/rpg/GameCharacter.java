@@ -46,6 +46,36 @@ public abstract class GameCharacter {
     public void setHealth(int health) {
         this.health = health;
     }
+    
+    /**
+     * Calcule les points de vie maximaux en fonction du niveau et du type de personnage.
+     * Cette méthode est utilisée pour initialiser et réinitialiser les points de vie.
+     * 
+     * @return le nombre maximal de points de vie
+     */
+    public int getMaxHealth() {
+        // Valeur de base pour tous les personnages
+        int baseHealth = 50;
+        
+        // Bonus en fonction du niveau
+        int levelBonus = getLevel() * 10;
+        
+        // Les guerriers ont plus de points de vie
+        if (this instanceof Warrior) {
+            return baseHealth + levelBonus + 50; // 100 + (level * 10)
+        }
+        // Les prêtres ont une santé moyenne
+        else if (this instanceof Priest) {
+            return baseHealth + levelBonus + 20; // 70 + (level * 10)
+        }
+        // Les magiciens ont moins de points de vie
+        else if (this instanceof Wizard) {
+            return baseHealth + levelBonus; // 50 + (level * 10)
+        }
+        
+        // Valeur par défaut
+        return baseHealth + levelBonus;
+    }
 
     public int getExperiencePoints() {
         return experiencePoints;

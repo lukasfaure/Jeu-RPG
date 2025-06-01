@@ -10,8 +10,8 @@ public class Wizard extends GameCharacter {
     public Wizard(String name) {
         super(name);
         intelligence = getLevel() * 10 + new Random().nextInt(10);
-        // Les magiciens ont moins de points de vie mais plus de puissance d'attaque
-        setHealth(70 + (getLevel() * 5));
+        // Initialiser les points de vie du magicien en utilisant getMaxHealth()
+        setHealth(getMaxHealth());
     }
 
     public int getIntelligence() {

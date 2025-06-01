@@ -12,8 +12,8 @@ public class Priest extends GameCharacter {
     public Priest(String name) {
         super(name);
         wisdom = getLevel() * 10 + new Random().nextInt(10);
-        // Les prêtres ont une santé moyenne
-        setHealth(80 + (getLevel() * 7));
+        // Initialiser les points de vie du prêtre en utilisant getMaxHealth()
+        setHealth(getMaxHealth());
     }
     
     public int getWisdom() {
