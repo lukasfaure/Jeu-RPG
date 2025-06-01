@@ -51,6 +51,55 @@ public class CharacterTest {
     }
     
     @Test
+    void testGetMaxHealth() {
+        // Vérifier que les points de vie maximaux sont calculés correctement
+        // Niveau 1 : Warrior = 110, Wizard = 60, Priest = 80
+        assertEquals(110, warrior.getMaxHealth(), "Warrior should have 110 max health at level 1");
+        assertEquals(60, wizard.getMaxHealth(), "Wizard should have 60 max health at level 1");
+        assertEquals(80, priest.getMaxHealth(), "Priest should have 80 max health at level 1");
+        
+        // Augmenter le niveau et vérifier que les points de vie maximaux augmentent
+        warrior.setLevel(2);
+        wizard.setLevel(2);
+        priest.setLevel(2);
+        
+        assertEquals(120, warrior.getMaxHealth(), "Warrior should have 120 max health at level 2");
+        assertEquals(70, wizard.getMaxHealth(), "Wizard should have 70 max health at level 2");
+        assertEquals(90, priest.getMaxHealth(), "Priest should have 90 max health at level 2");
+    }
+    
+    @Test
+    void testHealthInitialization() {
+        // Vérifier que les points de vie sont initialisés à la valeur maximale
+        assertEquals(warrior.getMaxHealth(), warrior.getHealth(), "Warrior's health should be initialized to max health");
+        assertEquals(wizard.getMaxHealth(), wizard.getHealth(), "Wizard's health should be initialized to max health");
+        assertEquals(priest.getMaxHealth(), priest.getHealth(), "Priest's health should be initialized to max health");
+    }
+    
+    @Test
+    void testHealthReset() {
+        // Réduire les points de vie
+        warrior.setHealth(10);
+        wizard.setHealth(5);
+        priest.setHealth(15);
+        
+        // Vérifier que les points de vie ont été réduits
+        assertEquals(10, warrior.getHealth());
+        assertEquals(5, wizard.getHealth());
+        assertEquals(15, priest.getHealth());
+        
+        // Réinitialiser les points de vie au maximum
+        warrior.setHealth(warrior.getMaxHealth());
+        wizard.setHealth(wizard.getMaxHealth());
+        priest.setHealth(priest.getMaxHealth());
+        
+        // Vérifier que les points de vie ont été réinitialisés correctement
+        assertEquals(warrior.getMaxHealth(), warrior.getHealth(), "Warrior's health should be reset to max health");
+        assertEquals(wizard.getMaxHealth(), wizard.getHealth(), "Wizard's health should be reset to max health");
+        assertEquals(priest.getMaxHealth(), priest.getHealth(), "Priest's health should be reset to max health");
+    }
+    
+    @Test
     void testWarriorAttackAndDefense() {
         int attackValue = warrior.attack();
         int defenseValue = warrior.defense();

@@ -12,8 +12,8 @@ public class Priest extends GameCharacter {
     public Priest(String name) {
         super(name);
         wisdom = getLevel() * 10 + new Random().nextInt(10);
-        // Les prêtres ont une santé moyenne
-        setHealth(80 + (getLevel() * 7));
+        // Initialiser les points de vie du prêtre en utilisant getMaxHealth()
+        setHealth(getMaxHealth());
     }
     
     public int getWisdom() {
@@ -36,7 +36,7 @@ public class Priest extends GameCharacter {
         
         // Obtenir la santé actuelle et maximale de la cible
         int currentHealth = target.getHealth();
-        int maxHealth = 100 + (target.getLevel() * 10); // Estimation de la santé maximale
+        int maxHealth = target.getMaxHealth(); // Utiliser la méthode centralisée
         
         // Calculer la nouvelle santé (ne pas dépasser le maximum)
         int newHealth = Math.min(currentHealth + healAmount, maxHealth);
@@ -72,5 +72,13 @@ public class Priest extends GameCharacter {
     public void applyDamage(int damage) {
         // Appliquer les dégâts à la santé
         setHealth(Math.max(0, getHealth() - damage));
+    }
+    
+    /**
+     * Les prêtres ont un bonus de santé moyen (20 points)
+     */
+    @Override
+    protected int getClassHealthBonus() {
+        return 20; // Bonus de santé pour les prêtres
     }
 }

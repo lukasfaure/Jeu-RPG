@@ -82,4 +82,13 @@ public class SimpleTeamManager implements TeamManager {
         teams.put(name, newTeam);
         return newTeam;
     }
+    
+    @Override
+    public void resetTeams() {
+        // Parcourir toutes les équipes et appeler leur méthode reset()
+        System.out.println("resetTeams");
+        for (Team team : teams.values()) {
+            team.reset();
+        }
+    }
 }
