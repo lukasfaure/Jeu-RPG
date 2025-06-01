@@ -39,11 +39,16 @@ public class TeamController {
     /**
      * Charge des données de test pour démonstration.
      */
-    public void loadTestData() {
-        // Créer deux équipes de test
-        defaultTeam1 = teamManager.addTeam("Heroes");
-        defaultTeam2 = teamManager.addTeam("Monsters");
-        
+public void loadTestData() {
+    if (defaultTeam1 != null || defaultTeam2 != null) {
+        // Les données de test sont déjà présentes ; éviter les doublons
+        return;
+    }
+
+    // Créer deux équipes de test
+    defaultTeam1 = teamManager.addTeam("Heroes");
+    defaultTeam2 = teamManager.addTeam("Monsters");
+ 
         // Ajouter des personnages à l'équipe des héros
         teamManager.addCharacterToTeam(new eu.telecomnancy.rpg.Warrior("Aragorn"), defaultTeam1);
         teamManager.addCharacterToTeam(new eu.telecomnancy.rpg.Wizard("Gandalf"), defaultTeam1);
@@ -114,19 +119,23 @@ public class TeamController {
      */
     public void createTeam() {
         TeamCreationDialog dialog = new TeamCreationDialog();
-        Team newTeam = dialog.showAndWait();
-        
-        if (newTeam != null) {
-            // Ajouter l'équipe au gestionnaire
-            Team team = teamManager.addTeam(newTeam.getName());
-            
-            // Ajouter les personnages à l'équipe
-            for (GameCharacter character : newTeam.getPlayers()) {
-                teamManager.addCharacterToTeam(character, team);
-            }
-            
-            logController.addLogMessage("New team created: " + newTeam.getName() + " with " + newTeam.getPlayers().size() + " characters.");
+Team newTeam = dialog.showAndWait();
+ 
+ if (newTeam != null) {
+    // Ajouter l'équipe au gestionnaire
+    Team team = teamManager.addTeam(newTeam.getName());
+
+    // Vérifier la présence de personnages
+    if (newTeam.getPlayers() != null && !newTeam.getPlayers().isEmpty()) {
+        for (GameCharacter character : newTeam.getPlayers()) {
+            teamManager.addCharacterToTeam(character, team);
         }
+    } else {
+        logController.addLogMessage("Team \"" + newTeam.getName() + "\" has no characters and was created empty.");
+    }
+     
+     logController.addLogMessage("New team created: " + newTeam.getName() + " with " + newTeam.getPlayers().size() + " characters.");
+ }
     }
     
     /**
