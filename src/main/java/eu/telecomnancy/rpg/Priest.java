@@ -73,4 +73,12 @@ public class Priest extends GameCharacter {
         // Appliquer les dégâts à la santé
         setHealth(Math.max(0, getHealth() - damage));
     }
+    
+    /**
+     * Les prêtres ont un bonus de santé moyen (20 points)
+     */
+    @Override
+    protected int getClassHealthBonus() {
+        return 20; // Bonus de santé pour les prêtres
+    }
 }

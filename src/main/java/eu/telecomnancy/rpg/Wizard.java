@@ -48,5 +48,12 @@ public class Wizard extends GameCharacter {
         setHealth(Math.max(0, getHealth() - damage));
     }
     
+    /**
+     * Les magiciens n'ont pas de bonus de santé supplémentaire
+     */
+    @Override
+    protected int getClassHealthBonus() {
+        return 0; // Pas de bonus pour les magiciens
+    }
     
 }

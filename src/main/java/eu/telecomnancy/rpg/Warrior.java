@@ -46,5 +46,11 @@ public class Warrior extends GameCharacter {
         setHealth(Math.max(0, getHealth() - damage));
     }
     
-    
+    /**
+     * Les guerriers ont un bonus de santé élevé (50 points)
+     */
+    @Override
+    protected int getClassHealthBonus() {
+        return 50; // Bonus de santé pour les guerriers
+    }
 }

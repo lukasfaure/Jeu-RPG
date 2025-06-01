@@ -5,6 +5,7 @@ import eu.telecomnancy.rpg.GameCharacter;
 import eu.telecomnancy.rpg.Team;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Random;
 
@@ -20,6 +21,7 @@ public class SimpleCombatManager implements CombatManager {
     private Team loser;
     private Random random;
     private List<CombatListener> listeners;
+    private List<CombatStateListener> stateListeners;
     
     /**
      * Interface pour écouter les événements de combat.
@@ -31,6 +33,7 @@ public class SimpleCombatManager implements CombatManager {
     public SimpleCombatManager() {
         random = new Random();
         listeners = new ArrayList<>();
+        stateListeners = new ArrayList<>();
     }
     
     /**
@@ -52,6 +55,24 @@ public class SimpleCombatManager implements CombatManager {
     }
     
     /**
+     * Ajoute un écouteur d'événements d'état du combat.
+     * 
+     * @param listener l'écouteur à ajouter
+     */
+    public void addCombatStateListener(CombatStateListener listener) {
+        stateListeners.add(listener);
+    }
+    
+    /**
+     * Retire un écouteur d'événements d'état du combat.
+     * 
+     * @param listener l'écouteur à retirer
+     */
+    public void removeCombatStateListener(CombatStateListener listener) {
+        stateListeners.remove(listener);
+    }
+    
+    /**
      * Notifie tous les écouteurs d'un événement de combat.
      * 
      * @param message le message de l'événement
@@ -59,6 +80,66 @@ public class SimpleCombatManager implements CombatManager {
     private void notifyCombatEvent(String message) {
         for (CombatListener listener : listeners) {
             listener.onCombatEvent(message);
+        }
+    }
+    
+    /**
+     * Notifie tous les écouteurs du début d'un combat.
+     * 
+     * @param team1 la première équipe
+     * @param team2 la deuxième équipe
+     */
+    private void notifyCombatStarted(Team team1, Team team2) {
+        for (CombatStateListener listener : stateListeners) {
+            listener.onCombatStarted(team1, team2);
+        }
+    }
+    
+    /**
+     * Notifie tous les écouteurs de la fin d'un combat.
+     * 
+     * @param winner l'équipe gagnante
+     * @param loser l'équipe perdante
+     */
+    private void notifyCombatEnded(Team winner, Team loser) {
+        for (CombatStateListener listener : stateListeners) {
+            listener.onCombatEnded(winner, loser);
+        }
+    }
+    
+    /**
+     * Notifie tous les écouteurs de la fin d'un tour.
+     * 
+     * @param activeTeam l'équipe qui vient de jouer
+     * @param opposingTeam l'équipe adverse
+     */
+    private void notifyTurnCompleted(Team activeTeam, Team opposingTeam) {
+        for (CombatStateListener listener : stateListeners) {
+            listener.onTurnCompleted(activeTeam, opposingTeam);
+        }
+    }
+    
+    /**
+     * Notifie tous les écouteurs qu'un personnage a subi des dégâts.
+     * 
+     * @param characterName le nom du personnage
+     * @param damage les dégâts infligés
+     * @param remainingHealth la vie restante
+     */
+    private void notifyCharacterDamaged(String characterName, int damage, int remainingHealth) {
+        for (CombatStateListener listener : stateListeners) {
+            listener.onCharacterDamaged(characterName, damage, remainingHealth);
+        }
+    }
+    
+    /**
+     * Notifie tous les écouteurs qu'un personnage a été vaincu.
+     * 
+     * @param characterName le nom du personnage vaincu
+     */
+    private void notifyCharacterDefeated(String characterName) {
+        for (CombatStateListener listener : stateListeners) {
+            listener.onCharacterDefeated(characterName);
         }
     }
     
@@ -71,6 +152,7 @@ public class SimpleCombatManager implements CombatManager {
         this.loser = null;
         
         notifyCombatEvent("Combat started between " + team1.getName() + " and " + team2.getName() + "!");
+        notifyCombatStarted(team1, team2);
     }
     
     @Override
@@ -82,6 +164,8 @@ public class SimpleCombatManager implements CombatManager {
         } else {
             notifyCombatEvent("Combat stopped without a winner.");
         }
+        
+        notifyCombatEnded(winner, loser);
     }
     
     @Override
@@ -99,39 +183,36 @@ public class SimpleCombatManager implements CombatManager {
         // Exécuter le tour de l'équipe 1 contre l'équipe 2
         executeTurn(team1, team2);
         
-        // Vérifier si l'équipe 2 a encore des personnages vivants
-        if (!hasLivingCharacters(team2)) {
+        // Vérifier si l'équipe 2 est vaincue après l'attaque de l'équipe 1
+        if (!team2.hasLivingCharacters()) {
+            // L'équipe 2 est vaincue, l'équipe 1 gagne
             winner = team1;
             loser = team2;
-            stopCombat();
-            return;
+            combatInProgress = false;
+            notifyCombatEvent(team1.getName() + " wins the combat!");
+            notifyCombatEnded(winner, loser);
+            return; // Fin du combat, pas besoin de continuer
         }
         
         // Exécuter le tour de l'équipe 2 contre l'équipe 1
         executeTurn(team2, team1);
         
-        // Vérifier si l'équipe 1 a encore des personnages vivants
-        if (!hasLivingCharacters(team1)) {
+        // Vérifier si l'équipe 1 est vaincue après l'attaque de l'équipe 2
+        if (!team1.hasLivingCharacters()) {
+            // L'équipe 1 est vaincue, l'équipe 2 gagne
             winner = team2;
             loser = team1;
-            stopCombat();
+            combatInProgress = false;
+            notifyCombatEvent(team2.getName() + " wins the combat!");
+            notifyCombatEnded(winner, loser);
+        } else {
+            // Le combat continue, notifier la fin du tour
+            notifyCombatEvent("Turn completed. Both teams have played. Next turn starting...");
+            notifyTurnCompleted(team1, team2);
+            notifyTurnCompleted(team2, team1);
         }
     }
     
-    /**
-     * Vérifie si une équipe a encore des personnages vivants.
-     * 
-     * @param team l'équipe à vérifier
-     * @return true si l'équipe a des personnages vivants, false sinon
-     */
-    private boolean hasLivingCharacters(Team team) {
-        for (GameCharacter character : team.getPlayers()) {
-            if (character.getHealth() > 0) {
-                return true;
-            }
-        }
-        return false;
-    }
     
     @Override
     public Team getWinner() {
@@ -159,7 +240,7 @@ public class SimpleCombatManager implements CombatManager {
         
         // Pour chaque personnage vivant de l'équipe attaquante
         for (GameCharacter attacker : attackingTeam.getPlayers()) {
-            if (attacker.getHealth() <= 0) {
+            if (attacker.isDead()) {
                 continue; // Ignorer les personnages morts
             }
             
@@ -169,23 +250,22 @@ public class SimpleCombatManager implements CombatManager {
                 break; // Pas de cible vivante, fin du tour
             }
             
-            // Calculer l'attaque et la défense
-            int attackValue = attacker.attack();
-            int defenseValue = target.defense();
-            
-            // Calculer les dégâts
-            int damageValue = Math.max(0, attackValue - defenseValue);
-            
-            // Appliquer les dégâts
-            target.applyDamage(damageValue);
-            
-            notifyCombatEvent(attacker.getName() + " attacks " + target.getName() + 
-                    " for " + damageValue + " damage! " + target.getName() + 
-                    " has " + target.getHealth() + " HP left.");
-            
-            // Vérifier si la cible est morte
-            if (target.getHealth() <= 0) {
-                notifyCombatEvent(target.getName() + " has been defeated!");
+            // Appliquer les dégâts à la cible
+            int damage = attacker.attack() - target.defense();
+            if (damage > 0) {
+                target.applyDamage(damage);
+                notifyCombatEvent(attacker.getName() + " deals " + damage + " damage to " + target.getName() + "!");
+                notifyCharacterDamaged(target.getName(), damage, target.getHealth());
+                
+                // Vérifier si la cible est vaincue
+                if (target.isDead()) {
+                    notifyCombatEvent(target.getName() + " has been defeated!");
+                    notifyCharacterDefeated(target.getName());
+                    // Ne pas supprimer le personnage mort de l'équipe
+                    // defendingTeam.removePlayer(target);
+                }
+            } else {
+                notifyCombatEvent(target.getName() + " blocks the attack from " + attacker.getName() + "!");
             }
         }
         
@@ -199,18 +279,15 @@ public class SimpleCombatManager implements CombatManager {
      * @return un personnage vivant aléatoire, ou null si aucun n'est vivant
      */
     private GameCharacter findRandomLivingTarget(Team team) {
-        List<GameCharacter> livingCharacters = new ArrayList<>();
-        
-        for (GameCharacter character : team.getPlayers()) {
-            if (character.getHealth() > 0) {
-                livingCharacters.add(character);
-            }
-        }
+        Collection<GameCharacter> livingCharacters = team.getLivingPlayers();
         
         if (livingCharacters.isEmpty()) {
             return null;
         }
         
-        return livingCharacters.get(random.nextInt(livingCharacters.size()));
+        // Convertir la collection en liste pour pouvoir accéder par index
+        List<GameCharacter> livingCharactersList = new ArrayList<>(livingCharacters);
+        int randomIndex = random.nextInt(livingCharactersList.size());
+        return livingCharactersList.get(randomIndex);
     }
 }

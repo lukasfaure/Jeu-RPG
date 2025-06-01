@@ -11,6 +11,7 @@ import eu.telecomnancy.rpg.gui.components.CombatResultDialog;
 import eu.telecomnancy.rpg.gui.components.TeamCreationDialog;
 import eu.telecomnancy.rpg.gui.components.TeamSelectionDialog;
 import eu.telecomnancy.rpg.gui.components.TeamView;
+import eu.telecomnancy.rpg.impl.CombatStateListener;
 import eu.telecomnancy.rpg.impl.SimpleCombatManager;
 import eu.telecomnancy.rpg.impl.SimpleTeamManager;
 import javafx.animation.FadeTransition;
@@ -40,8 +41,9 @@ import java.util.Collection;
 /**
  * Contrôleur principal de l'interface graphique.
  * Gère l'affichage des équipes, des personnages et des actions de combat.
+ * Implémente CombatStateListener pour réagir aux événements du modèle.
  */
-public class MainController {
+public class MainController implements CombatStateListener {
     
     private BorderPane mainPane;
     private TeamManager teamManager;
@@ -58,6 +60,12 @@ public class MainController {
     private boolean combatStarted = false;
     private int turnCount = 0;
     private boolean combatEnded = false;
+    
+    // Boutons de l'interface
+    private Button startCombatButton;
+    private Button nextTurnButton;
+    private Button stopCombatButton;
+    private ScrollPane combatLogScrollPane;
     
     public MainController() {
         initializeUI();
@@ -179,12 +187,12 @@ public class MainController {
         combatLogBox.setPadding(new Insets(10));
         combatLogBox.setStyle("-fx-background-color: white; -fx-border-color: #aaaaaa; -fx-border-radius: 5;");
         
-        ScrollPane logScrollPane = new ScrollPane(combatLogBox);
-        logScrollPane.setFitToWidth(true);
-        logScrollPane.setPrefHeight(150);
-        logScrollPane.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
+        combatLogScrollPane = new ScrollPane(combatLogBox);
+        combatLogScrollPane.setFitToWidth(true);
+        combatLogScrollPane.setPrefHeight(150);
+        combatLogScrollPane.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
         
-        logContainer.getChildren().addAll(logLabel, logScrollPane);
+        logContainer.getChildren().addAll(logLabel, combatLogScrollPane);
         mainPane.setBottom(logContainer);
         
         // Panneau de boutons d'action à droite
@@ -207,19 +215,26 @@ public class MainController {
         selectTeamsButton.setMaxWidth(Double.MAX_VALUE);
         selectTeamsButton.setOnAction(e -> selectTeamsForCombat());
         
-        Button startButton = new Button("Start Combat");
-        startButton.setStyle(buttonStyle);
-        startButton.setOnMouseEntered(e -> startButton.setStyle(buttonHoverStyle));
-        startButton.setOnMouseExited(e -> startButton.setStyle(buttonStyle));
-        startButton.setMaxWidth(Double.MAX_VALUE);
-        startButton.setOnAction(e -> startCombat());
+        startCombatButton = new Button("Start Combat");
+        startCombatButton.setStyle(buttonStyle);
+        startCombatButton.setOnMouseEntered(e -> startCombatButton.setStyle(buttonHoverStyle));
+        startCombatButton.setOnMouseExited(e -> startCombatButton.setStyle(buttonStyle));
+        startCombatButton.setMaxWidth(Double.MAX_VALUE);
+        startCombatButton.setOnAction(e -> startCombat());
         
-        Button nextTurnButton = new Button("Next Turn");
+        nextTurnButton = new Button("Next Turn");
         nextTurnButton.setStyle(buttonStyle);
         nextTurnButton.setOnMouseEntered(e -> nextTurnButton.setStyle(buttonHoverStyle));
         nextTurnButton.setOnMouseExited(e -> nextTurnButton.setStyle(buttonStyle));
         nextTurnButton.setMaxWidth(Double.MAX_VALUE);
         nextTurnButton.setOnAction(e -> nextTurn());
+        
+        stopCombatButton = new Button("Stop Combat");
+        stopCombatButton.setStyle(buttonStyle);
+        stopCombatButton.setOnMouseEntered(e -> stopCombatButton.setStyle(buttonHoverStyle));
+        stopCombatButton.setOnMouseExited(e -> stopCombatButton.setStyle(buttonStyle));
+        stopCombatButton.setMaxWidth(Double.MAX_VALUE);
+        stopCombatButton.setOnAction(e -> stopCombat());
         
         Button resetButton = new Button("Reset Game");
         resetButton.setStyle(buttonStyle);
@@ -235,7 +250,7 @@ public class MainController {
         createTeamButton.setMaxWidth(Double.MAX_VALUE);
         createTeamButton.setOnAction(e -> createTeam());
         
-        actionsContainer.getChildren().addAll(actionsLabel, createTeamButton, selectTeamsButton, startButton, nextTurnButton, resetButton);
+        actionsContainer.getChildren().addAll(actionsLabel, createTeamButton, selectTeamsButton, startCombatButton, nextTurnButton, stopCombatButton, resetButton);
         mainPane.setRight(actionsContainer);
         
         // Initialiser les gestionnaires
@@ -255,6 +270,9 @@ public class MainController {
                 }
             }
         });
+        
+        // Enregistrer ce contrôleur comme écouteur des changements d'état du combat
+        ((SimpleCombatManager) combatManager).addCombatStateListener(this);
         
         // Configurer le redimensionnement des panneaux d'équipe
         team1ScrollPane.prefHeightProperty().bind(teamsContainer.heightProperty().multiply(0.9));
@@ -339,18 +357,11 @@ public class MainController {
             return;
         }
         
-        // Démarrer le combat
-        combatManager.startCombat(currentTeam1, currentTeam2);
-        
-        // Synchroniser l'état avec le modèle
-        combatStarted = combatManager.isCombatInProgress();
-        combatEnded = false;
+        // Réinitialiser le compteur de tours
         turnCount = 0;
         
-        // Mettre à jour l'interface
-        combatStatusLabel.setText("Combat in Progress!");
-        combatStatusLabel.setTextFill(Color.ORANGE);
-        updateTeamViews();
+        // Démarrer le combat - les notifications seront envoyées via CombatStateListener
+        combatManager.startCombat(currentTeam1, currentTeam2);
         
         // Ajouter une animation pour le début du combat
         if (combatImageView != null) {
@@ -359,8 +370,22 @@ public class MainController {
             rotateTransition.setCycleCount(1);
             rotateTransition.play();
         }
+    }
+    
+    /**
+     * Arrête le combat en cours.
+     */
+    private void stopCombat() {
+        // Vérifier si un combat est en cours
+        if (!combatManager.isCombatInProgress()) {
+            addCombatLogMessage("No combat in progress!");
+            return;
+        }
         
-        addCombatLogMessage("Combat started between " + currentTeam1.getName() + " and " + currentTeam2.getName() + "!");
+        // Arrêter le combat - cela déclenchera onCombatEnded via le CombatStateListener
+        combatManager.stopCombat();
+        
+        addCombatLogMessage("Combat stopped manually.");
     }
     
     /**
@@ -369,9 +394,6 @@ public class MainController {
     private void nextTurn() {
         // Vérifier l'état du combat dans le modèle
         if (!combatManager.isCombatInProgress()) {
-            // Synchroniser l'état avec le modèle
-            combatStarted = false;
-            
             // Si le combat est déjà terminé selon le modèle
             if (combatEnded) {
                 addCombatLogMessage("Combat has ended. Please start a new combat.");
@@ -384,15 +406,8 @@ public class MainController {
         // Incrémenter le compteur de tours
         turnCount++;
         
-        // Passer au tour suivant
+        // Passer au tour suivant - les notifications seront envoyées via CombatStateListener
         combatManager.nextTurn();
-        
-        // Synchroniser l'état avec le modèle après le tour
-        combatStarted = combatManager.isCombatInProgress();
-        combatEnded = !combatStarted;
-        
-        // Mettre à jour l'affichage
-        updateTeamViews();
         
         // Animation de l'image de combat
         if (combatImageView != null) {
@@ -413,23 +428,19 @@ public class MainController {
         Team savedTeam2 = currentTeam2;
         
         // Arrêter le combat dans le modèle si un combat est en cours
+        // Cela déclenchera onCombatEnded via le CombatStateListener
         if (combatManager.isCombatInProgress()) {
             combatManager.stopCombat();
+        } else {
+            // Si aucun combat n'est en cours, réinitialiser manuellement l'état
+            turnCount = 0;
+            combatEnded = false;
         }
-        
-        // Synchroniser l'état avec le modèle
-        combatStarted = combatManager.isCombatInProgress();
-        combatEnded = false;
-        turnCount = 0;
         
         // Effacer les affichages
         team1Box.getChildren().clear();
         team2Box.getChildren().clear();
         combatLogBox.getChildren().clear();
-        
-        // Mettre à jour l'interface
-        combatStatusLabel.setText("Ready for Battle!");
-        combatStatusLabel.setTextFill(Color.BLACK);
         
         // Réinitialiser les équipes existantes (restaurer les points de vie, etc.)
         resetTeams();
@@ -440,6 +451,10 @@ public class MainController {
         
         // Mettre à jour l'affichage
         updateTeamViews();
+        
+        // Mettre à jour l'interface
+        combatStatusLabel.setText("Ready for Battle!");
+        combatStatusLabel.setTextFill(Color.BLACK);
         
         addCombatLogMessage("Game reset! Teams have been restored to full health.");
     }
@@ -479,7 +494,7 @@ public class MainController {
     }
     
     /**
-     * Met à jour l'affichage des équipes et l'état du combat.
+     * Met à jour l'affichage des équipes.
      */
     private void updateTeamViews() {
         team1Box.getChildren().clear();
@@ -512,24 +527,6 @@ public class MainController {
                 currentTeam2 = null;
             }
         }
-        
-        // Synchroniser l'état du combat avec le modèle
-        boolean isCombatActive = combatManager.isCombatInProgress();
-        combatStarted = isCombatActive;
-        
-        // Mettre à jour le label de statut en fonction de l'état du combat
-        Platform.runLater(() -> {
-            if (isCombatActive) {
-                combatStatusLabel.setText("Combat in Progress!");
-                combatStatusLabel.setTextFill(Color.ORANGE);
-            } else if (combatEnded) {
-                // Si le combat est terminé, le label a déjà été mis à jour dans handleCombatEnd
-                // Ne rien faire ici pour éviter d'écraser le message de victoire
-            } else {
-                combatStatusLabel.setText("Ready for Battle!");
-                combatStatusLabel.setTextFill(Color.BLACK);
-            }
-        });
         
         // Afficher l'équipe 1 si elle existe
         if (currentTeam1 != null) {
@@ -567,13 +564,10 @@ public class MainController {
     }
     
     /**
-     * Gère la fin d'un combat.
+     * Gère la fin d'un combat en affichant un dialogue de résultat.
+     * Cette méthode est appelée par l'ancien système de notification via CombatListener.
      */
     private void handleCombatEnd(String message) {
-        // S'assurer que l'état du combat est correctement mis à jour
-        combatStarted = false;
-        combatEnded = true;
-        
         // Trouver l'équipe gagnante
         Team winnerTeam = null;
         if (message.contains("wins the combat")) {
@@ -587,20 +581,7 @@ public class MainController {
             }
         }
         
-        // Mettre à jour l'interface
-        final String statusText = winnerTeam != null ? 
-                winnerTeam.getName() + " wins the combat!" : "Combat Ended!";
-        
-        Platform.runLater(() -> {
-            // Mettre à jour le label de statut
-            combatStatusLabel.setText(statusText);
-            combatStatusLabel.setTextFill(Color.GREEN);
-            
-            // S'assurer que l'interface est mise à jour
-            updateTeamViews();
-        });
-        
-        // Afficher le dialogue de résultat
+        // Afficher le dialogue de résultat uniquement si une équipe a gagné
         if (winnerTeam != null) {
             Team finalWinnerTeam = winnerTeam; // Variable finale pour lambda
             Platform.runLater(() -> {
@@ -609,14 +590,12 @@ public class MainController {
                 
                 if (restart) {
                     // Réinitialiser l'état du combat
-                    combatStarted = false;
-                    combatEnded = false;
                     turnCount = 0;
                     
                     // Réinitialiser les équipes pour un nouveau combat (sans changer les équipes sélectionnées)
                     resetTeams();
                     
-                    // Mettre à jour l'interface avant de redémarrer le combat
+                    // Mettre à jour l'affichage des équipes
                     updateTeamViews();
                     
                     // Redémarrer le combat avec les mêmes équipes
@@ -634,4 +613,89 @@ public class MainController {
     public BorderPane getMainPane() {
         return mainPane;
     }
+    
+    //----------------------------------------------------------------------
+    // Implémentation de l'interface CombatStateListener
+    //----------------------------------------------------------------------
+    
+    @Override
+    public void onCombatStarted(Team team1, Team team2) {
+        Platform.runLater(() -> {
+            // Mettre à jour l'état du combat dans le contrôleur
+            combatStarted = true;
+            combatEnded = false;
+            
+            // Mettre à jour l'interface utilisateur
+            combatStatusLabel.setText("Combat in Progress!");
+            combatStatusLabel.setTextFill(Color.ORANGE);
+            
+            // Animer le label de statut
+            FadeTransition fadeTransition = new FadeTransition(Duration.millis(500), combatStatusLabel);
+            fadeTransition.setFromValue(0.5);
+            fadeTransition.setToValue(1.0);
+            fadeTransition.setCycleCount(2);
+            fadeTransition.setAutoReverse(true);
+            fadeTransition.play();
+            
+            // Activer/désactiver les boutons appropriés
+            startCombatButton.setDisable(true);
+            nextTurnButton.setDisable(false);
+            stopCombatButton.setDisable(false);
+        });
+    }
+    
+    @Override
+    public void onCombatEnded(Team winner, Team loser) {
+        Platform.runLater(() -> {
+            // Mettre à jour l'état du combat dans le contrôleur
+            combatStarted = false;
+            combatEnded = true;
+            
+            // Mettre à jour l'interface utilisateur avec le résultat du combat
+            if (winner != null) {
+                combatStatusLabel.setText(winner.getName() + " wins the combat!");
+                combatStatusLabel.setTextFill(Color.GREEN);
+            } else {
+                combatStatusLabel.setText("Combat ended without a winner.");
+                combatStatusLabel.setTextFill(Color.BLACK);
+            }
+            
+            
+            // Activer/désactiver les boutons appropriés
+            startCombatButton.setDisable(false);
+            nextTurnButton.setDisable(true);
+            stopCombatButton.setDisable(true);
+            
+            // Mettre à jour l'affichage des équipes pour refléter l'état actuel
+            updateTeamViews();
+        });
+    }
+    
+    @Override
+public void onTurnCompleted(Team activeTeam, Team opposingTeam) {
+    Platform.runLater(() -> {
+        // Mettre à jour l'interface pour refléter la fin d'un tour
+        addCombatLogMessage(activeTeam.getName() + " has completed their turn.");
+        
+        // Mettre à jour l'affichage des équipes pour refléter les changements de santé
+        updateTeamViews();
+    });
+}
+    
+@Override
+public void onCharacterDamaged(String characterName, int damage, int remainingHealth) {
+    Platform.runLater(() -> {
+        // Ajouter un message au log de combat
+        addCombatLogMessage(characterName + " takes " + damage + " damage! " + 
+                           remainingHealth + " HP remaining.");
+    });
+}
+    
+@Override
+public void onCharacterDefeated(String characterName) {
+    Platform.runLater(() -> {
+        // Ajouter un message au log de combat
+        addCombatLogMessage(characterName + " has been defeated!");
+    });
+}
 }
