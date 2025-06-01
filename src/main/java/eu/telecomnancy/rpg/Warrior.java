@@ -10,8 +10,8 @@ public class Warrior extends GameCharacter {
      public Warrior(String name) {
          super(name);
         strength = getLevel() * 10 + RANDOM.nextInt(10);
-        // Initialiser les points de vie du guerrier (plus élevés que les autres classes)
-        setHealth(100 + (getLevel() * 10));
+        // Initialiser les points de vie du guerrier en utilisant getMaxHealth()
+        setHealth(getMaxHealth());
     }
 
     public int getStrength() {

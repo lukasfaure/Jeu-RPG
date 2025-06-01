@@ -143,14 +143,8 @@ public class MainController {
             java.net.URL imgUrl = getClass().getResource("/images/quokkavsdragon.png");
             if (imgUrl != null) {
                 combatImageView = new ImageView(new Image(imgUrl.toExternalForm()));
-            } else {
-                // Fallback sur le chemin du fichier
-                File combatImageFile = new File("c:/Users/charo/dev/cours/rpg2526/figures/quokkavsdragon.png");
-                if (combatImageFile.exists()) {
-                    combatImageView = new ImageView(new Image(combatImageFile.toURI().toString()));
-                } else {
+            }  else {
                     System.err.println("Image de combat non trouvée");
-                }
             }
             
             // Configurer l'image si elle a été chargée
@@ -300,9 +294,15 @@ public class MainController {
      * Permet de sélectionner les équipes pour le combat.
      */
     private void selectTeamsForCombat() {
-        if (combatStarted) {
+        // Vérifier l'état du combat dans le modèle
+        if (combatManager.isCombatInProgress()) {
+            // Synchroniser l'état avec le modèle
+            combatStarted = true;
             addCombatLogMessage("Combat already in progress! Please finish or reset the current combat.");
             return;
+        } else {
+            // Synchroniser l'état avec le modèle
+            combatStarted = false;
         }
         
         // Vérifier qu'il y a au moins deux équipes
@@ -327,7 +327,8 @@ public class MainController {
      * Démarre un nouveau combat entre les équipes sélectionnées.
      */
     private void startCombat() {
-        if (combatStarted) {
+        // Vérifier d'abord l'état du combat dans le modèle
+        if (combatManager.isCombatInProgress()) {
             addCombatLogMessage("Combat already in progress!");
             return;
         }
@@ -340,7 +341,9 @@ public class MainController {
         
         // Démarrer le combat
         combatManager.startCombat(currentTeam1, currentTeam2);
-        combatStarted = true;
+        
+        // Synchroniser l'état avec le modèle
+        combatStarted = combatManager.isCombatInProgress();
         combatEnded = false;
         turnCount = 0;
         
@@ -364,20 +367,29 @@ public class MainController {
      * Passe au tour suivant du combat.
      */
     private void nextTurn() {
-        if (!combatStarted) {
-            addCombatLogMessage("No combat in progress! Click 'Start Combat' first.");
+        // Vérifier l'état du combat dans le modèle
+        if (!combatManager.isCombatInProgress()) {
+            // Synchroniser l'état avec le modèle
+            combatStarted = false;
+            
+            // Si le combat est déjà terminé selon le modèle
+            if (combatEnded) {
+                addCombatLogMessage("Combat has ended. Please start a new combat.");
+            } else {
+                addCombatLogMessage("No combat in progress! Click 'Start Combat' first.");
+            }
             return;
         }
         
-        if (combatEnded) {
-            addCombatLogMessage("Combat has ended. Please start a new combat.");
-            return;
-        }
-        
+        // Incrémenter le compteur de tours
         turnCount++;
         
         // Passer au tour suivant
         combatManager.nextTurn();
+        
+        // Synchroniser l'état avec le modèle après le tour
+        combatStarted = combatManager.isCombatInProgress();
+        combatEnded = !combatStarted;
         
         // Mettre à jour l'affichage
         updateTeamViews();
@@ -400,8 +412,13 @@ public class MainController {
         Team savedTeam1 = currentTeam1;
         Team savedTeam2 = currentTeam2;
         
-        // Réinitialiser l'état du combat
-        combatStarted = false;
+        // Arrêter le combat dans le modèle si un combat est en cours
+        if (combatManager.isCombatInProgress()) {
+            combatManager.stopCombat();
+        }
+        
+        // Synchroniser l'état avec le modèle
+        combatStarted = combatManager.isCombatInProgress();
         combatEnded = false;
         turnCount = 0;
         
@@ -435,8 +452,8 @@ public class MainController {
         for (Team team : teamManager.getTeams()) {
             // Réinitialiser chaque personnage de l'équipe
             for (GameCharacter character : team.getPlayers()) {
-                // Restaurer les points de vie en fonction du niveau (20 points par niveau)
-                character.setHealth(20 * character.getLevel());
+                // Restaurer les points de vie au maximum en fonction du type et du niveau
+                character.setHealth(character.getMaxHealth());
             }
         }
     }
@@ -462,7 +479,7 @@ public class MainController {
     }
     
     /**
-     * Met à jour l'affichage des équipes.
+     * Met à jour l'affichage des équipes et l'état du combat.
      */
     private void updateTeamViews() {
         team1Box.getChildren().clear();
@@ -495,6 +512,24 @@ public class MainController {
                 currentTeam2 = null;
             }
         }
+        
+        // Synchroniser l'état du combat avec le modèle
+        boolean isCombatActive = combatManager.isCombatInProgress();
+        combatStarted = isCombatActive;
+        
+        // Mettre à jour le label de statut en fonction de l'état du combat
+        Platform.runLater(() -> {
+            if (isCombatActive) {
+                combatStatusLabel.setText("Combat in Progress!");
+                combatStatusLabel.setTextFill(Color.ORANGE);
+            } else if (combatEnded) {
+                // Si le combat est terminé, le label a déjà été mis à jour dans handleCombatEnd
+                // Ne rien faire ici pour éviter d'écraser le message de victoire
+            } else {
+                combatStatusLabel.setText("Ready for Battle!");
+                combatStatusLabel.setTextFill(Color.BLACK);
+            }
+        });
         
         // Afficher l'équipe 1 si elle existe
         if (currentTeam1 != null) {
@@ -535,6 +570,8 @@ public class MainController {
      * Gère la fin d'un combat.
      */
     private void handleCombatEnd(String message) {
+        // S'assurer que l'état du combat est correctement mis à jour
+        combatStarted = false;
         combatEnded = true;
         
         // Trouver l'équipe gagnante
@@ -551,29 +588,41 @@ public class MainController {
         }
         
         // Mettre à jour l'interface
-        combatStatusLabel.setText("Combat Ended!");
-        combatStatusLabel.setTextFill(Color.GREEN);
+        final String statusText = winnerTeam != null ? 
+                winnerTeam.getName() + " wins the combat!" : "Combat Ended!";
+        
+        Platform.runLater(() -> {
+            // Mettre à jour le label de statut
+            combatStatusLabel.setText(statusText);
+            combatStatusLabel.setTextFill(Color.GREEN);
+            
+            // S'assurer que l'interface est mise à jour
+            updateTeamViews();
+        });
         
         // Afficher le dialogue de résultat
         if (winnerTeam != null) {
-            CombatResultDialog resultDialog = new CombatResultDialog(winnerTeam, turnCount);
-            boolean restart = resultDialog.showAndWait();
-            
-            if (restart) {
-                // Réinitialiser l'état du combat
-                combatStarted = false;
-                combatEnded = false;
-                turnCount = 0;
+            Team finalWinnerTeam = winnerTeam; // Variable finale pour lambda
+            Platform.runLater(() -> {
+                CombatResultDialog resultDialog = new CombatResultDialog(finalWinnerTeam, turnCount);
+                boolean restart = resultDialog.showAndWait();
                 
-                // Réinitialiser les équipes pour un nouveau combat (sans changer les équipes sélectionnées)
-                resetTeams();
-                
-                // Mettre à jour l'interface avant de redémarrer le combat
-                updateTeamViews();
-                
-                // Redémarrer le combat avec les mêmes équipes
-                startCombat();
-            }
+                if (restart) {
+                    // Réinitialiser l'état du combat
+                    combatStarted = false;
+                    combatEnded = false;
+                    turnCount = 0;
+                    
+                    // Réinitialiser les équipes pour un nouveau combat (sans changer les équipes sélectionnées)
+                    resetTeams();
+                    
+                    // Mettre à jour l'interface avant de redémarrer le combat
+                    updateTeamViews();
+                    
+                    // Redémarrer le combat avec les mêmes équipes
+                    startCombat();
+                }
+            });
         }
     }
     

@@ -100,11 +100,39 @@ class CombatManagerTest {
         boolean damageDealt = (warrior2.getHealth() < initialHealthWarrior2) || 
                              (wizard2.getHealth() < initialHealthWizard2);
         
-        assertTrue(damageDealt, "L'équipe 1 devrait infliger des dégâts à l'équipe 2");
+        assertTrue(damageDealt, "Des dégâts devraient être infligés lors d'un tour de combat");
         
         // Vérifier que des événements de combat ont été émis
         assertTrue(combatEvents.size() > 1);
         assertTrue(combatEvents.stream().anyMatch(event -> event.contains("attacks")));
+    }
+    
+    @Test
+    void testCombatEndWhenTeamDefeated() {
+        // Configurer les personnages avec peu de santé pour accélérer le test
+        warrior2.setHealth(1);
+        wizard2.setHealth(1);
+        
+        combatManager.startCombat(team1, team2);
+        assertTrue(combatManager.isCombatInProgress());
+        
+        // Exécuter un tour de combat qui devrait éliminer l'équipe 2
+        combatManager.nextTurn();
+        
+        // Vérifier que le combat est terminé
+        assertFalse(combatManager.isCombatInProgress(), "Le combat devrait être terminé après la défaite d'une équipe");
+        assertSame(team1, combatManager.getWinner(), "L'équipe 1 devrait être déclarée gagnante");
+        assertSame(team2, combatManager.getLoser(), "L'équipe 2 devrait être déclarée perdante");
+        
+        // Vérifier que l'événement de fin de combat a été émis
+        boolean combatEndEventFound = false;
+        for (String event : combatEvents) {
+            if (event.contains("wins") && event.contains("Combat ended")) {
+                combatEndEventFound = true;
+                break;
+            }
+        }
+        assertTrue(combatEndEventFound, "Un événement de fin de combat avec un gagnant devrait être émis");
     }
     
     @Test
