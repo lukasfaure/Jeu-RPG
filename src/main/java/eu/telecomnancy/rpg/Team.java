@@ -65,4 +65,43 @@ public class Team {
     public int size() {
         return players.size();
     }
+    
+    /**
+     * Réinitialise tous les personnages de l'équipe en appelant leur méthode reset().
+     * Cela restaure notamment leurs points de vie à leur valeur maximale.
+     */
+    public void reset() {
+        for (GameCharacter player : players) {
+            player.reset();
+        }
+    }
+    
+    /**
+     * Vérifie si l'équipe a au moins un personnage vivant.
+     * 
+     * @return true si au moins un personnage est vivant, false si tous sont morts
+     */
+    public boolean hasLivingCharacters() {
+        for (GameCharacter player : players) {
+            if (!player.isDead()) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    /**
+     * Retourne la liste des personnages vivants de l'équipe.
+     * 
+     * @return une collection de personnages vivants
+     */
+    public Collection<GameCharacter> getLivingPlayers() {
+        Collection<GameCharacter> livingPlayers = new ArrayList<>();
+        for (GameCharacter player : players) {
+            if (!player.isDead()) {
+                livingPlayers.add(player);
+            }
+        }
+        return livingPlayers;
+    }
 }

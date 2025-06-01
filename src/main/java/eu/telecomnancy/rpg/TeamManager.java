@@ -18,4 +18,10 @@ public interface TeamManager {
     boolean containsTeam(Team team);
     Team copyTeam(String name, Team team);
     // TeamBuilder getTeamBuilder();
+    
+    /**
+     * Réinitialise toutes les équipes gérées par ce gestionnaire.
+     * Cela restaure notamment les points de vie de tous les personnages à leur valeur maximale.
+     */
+    void resetTeams();
 }
