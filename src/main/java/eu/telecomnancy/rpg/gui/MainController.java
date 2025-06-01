@@ -9,6 +9,7 @@ import eu.telecomnancy.rpg.Warrior;
 import eu.telecomnancy.rpg.Wizard;
 import eu.telecomnancy.rpg.gui.components.CombatResultDialog;
 import eu.telecomnancy.rpg.gui.components.TeamCreationDialog;
+import eu.telecomnancy.rpg.gui.components.TeamSelectionDialog;
 import eu.telecomnancy.rpg.gui.components.TeamView;
 import eu.telecomnancy.rpg.impl.SimpleCombatManager;
 import eu.telecomnancy.rpg.impl.SimpleTeamManager;
@@ -205,6 +206,13 @@ public class MainController {
         String buttonStyle = "-fx-background-color: #7070c0; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 20;";
         String buttonHoverStyle = buttonStyle + "-fx-background-color: #8080d0;";
         
+        Button selectTeamsButton = new Button("Select Teams");
+        selectTeamsButton.setStyle(buttonStyle);
+        selectTeamsButton.setOnMouseEntered(e -> selectTeamsButton.setStyle(buttonHoverStyle));
+        selectTeamsButton.setOnMouseExited(e -> selectTeamsButton.setStyle(buttonStyle));
+        selectTeamsButton.setMaxWidth(Double.MAX_VALUE);
+        selectTeamsButton.setOnAction(e -> selectTeamsForCombat());
+        
         Button startButton = new Button("Start Combat");
         startButton.setStyle(buttonStyle);
         startButton.setOnMouseEntered(e -> startButton.setStyle(buttonHoverStyle));
@@ -233,7 +241,7 @@ public class MainController {
         createTeamButton.setMaxWidth(Double.MAX_VALUE);
         createTeamButton.setOnAction(e -> createTeam());
         
-        actionsContainer.getChildren().addAll(actionsLabel, createTeamButton, startButton, nextTurnButton, resetButton);
+        actionsContainer.getChildren().addAll(actionsLabel, createTeamButton, selectTeamsButton, startButton, nextTurnButton, resetButton);
         mainPane.setRight(actionsContainer);
         
         // Initialiser les gestionnaires
@@ -289,7 +297,34 @@ public class MainController {
     }
     
     /**
-     * Démarre un nouveau combat entre les équipes.
+     * Permet de sélectionner les équipes pour le combat.
+     */
+    private void selectTeamsForCombat() {
+        if (combatStarted) {
+            addCombatLogMessage("Combat already in progress! Please finish or reset the current combat.");
+            return;
+        }
+        
+        // Vérifier qu'il y a au moins deux équipes
+        if (teamManager.getTeams().size() < 2) {
+            addCombatLogMessage("Need at least two teams for combat! Please create more teams.");
+            return;
+        }
+        
+        // Ouvrir le dialogue de sélection d'équipes
+        TeamSelectionDialog dialog = new TeamSelectionDialog(teamManager);
+        Team[] selectedTeams = dialog.showAndWait();
+        
+        if (selectedTeams != null) {
+            currentTeam1 = selectedTeams[0];
+            currentTeam2 = selectedTeams[1];
+            updateTeamViews();
+            addCombatLogMessage("Teams selected: " + currentTeam1.getName() + " vs " + currentTeam2.getName());
+        }
+    }
+    
+    /**
+     * Démarre un nouveau combat entre les équipes sélectionnées.
      */
     private void startCombat() {
         if (combatStarted) {
@@ -297,16 +332,11 @@ public class MainController {
             return;
         }
         
-        // Vérifier qu'il y a au moins deux équipes
-        if (teamManager.getTeams().size() < 2) {
-            addCombatLogMessage("Need at least two teams for combat!");
+        // Vérifier que les équipes sont sélectionnées
+        if (currentTeam1 == null || currentTeam2 == null) {
+            addCombatLogMessage("Please select teams for combat first!");
             return;
         }
-        
-        // Prendre les deux premières équipes pour le combat
-        Team[] teams = teamManager.getTeams().toArray(new Team[0]);
-        currentTeam1 = teams[0];
-        currentTeam2 = teams[1];
         
         // Démarrer le combat
         combatManager.startCombat(currentTeam1, currentTeam2);
@@ -366,9 +396,16 @@ public class MainController {
      * Réinitialise le jeu.
      */
     private void resetGame() {
+        // Sauvegarder les équipes sélectionnées avant de réinitialiser
+        Team savedTeam1 = currentTeam1;
+        Team savedTeam2 = currentTeam2;
+        
+        // Réinitialiser l'état du combat
         combatStarted = false;
         combatEnded = false;
         turnCount = 0;
+        
+        // Effacer les affichages
         team1Box.getChildren().clear();
         team2Box.getChildren().clear();
         combatLogBox.getChildren().clear();
@@ -377,10 +414,31 @@ public class MainController {
         combatStatusLabel.setText("Ready for Battle!");
         combatStatusLabel.setTextFill(Color.BLACK);
         
-        // Recharger les données de test
-        loadTestData();
+        // Réinitialiser les équipes existantes (restaurer les points de vie, etc.)
+        resetTeams();
         
-        addCombatLogMessage("Game reset!");
+        // Restaurer les équipes sélectionnées
+        currentTeam1 = savedTeam1;
+        currentTeam2 = savedTeam2;
+        
+        // Mettre à jour l'affichage
+        updateTeamViews();
+        
+        addCombatLogMessage("Game reset! Teams have been restored to full health.");
+    }
+    
+    /**
+     * Réinitialise toutes les équipes existantes.
+     */
+    private void resetTeams() {
+        // Parcourir toutes les équipes
+        for (Team team : teamManager.getTeams()) {
+            // Réinitialiser chaque personnage de l'équipe
+            for (GameCharacter character : team.getPlayers()) {
+                // Restaurer les points de vie en fonction du niveau (20 points par niveau)
+                character.setHealth(20 * character.getLevel());
+            }
+        }
     }
     
     /**
@@ -410,31 +468,44 @@ public class MainController {
         team1Box.getChildren().clear();
         team2Box.getChildren().clear();
         
-        // Afficher toutes les équipes disponibles
+        // Afficher les équipes sélectionnées si elles existent
         Collection<Team> teams = teamManager.getTeams();
-        if (teams.size() > 0) {
-            // Afficher la première équipe dans team1Box
-            Team firstTeam = teams.iterator().next();
-            currentTeam1 = firstTeam;
-            TeamView teamView1 = new TeamView(firstTeam);
-            team1Box.getChildren().add(teamView1);
-            
-            // S'il y a une deuxième équipe, l'afficher dans team2Box
-            if (teams.size() > 1) {
-                Team secondTeam = null;
-                for (Team team : teams) {
-                    if (!team.equals(firstTeam)) {
-                        secondTeam = team;
-                        break;
-                    }
-                }
+        
+        // Si aucune équipe n'est sélectionnée ou si les équipes sélectionnées n'existent plus
+        if (currentTeam1 == null || currentTeam2 == null || !teams.contains(currentTeam1) || !teams.contains(currentTeam2)) {
+            // Sélectionner les deux premières équipes disponibles par défaut
+            if (teams.size() > 0) {
+                // Première équipe
+                Team firstTeam = teams.iterator().next();
+                currentTeam1 = firstTeam;
                 
-                if (secondTeam != null) {
-                    currentTeam2 = secondTeam;
-                    TeamView teamView2 = new TeamView(secondTeam);
-                    team2Box.getChildren().add(teamView2);
+                // Deuxième équipe (si disponible)
+                if (teams.size() > 1) {
+                    for (Team team : teams) {
+                        if (!team.equals(firstTeam)) {
+                            currentTeam2 = team;
+                            break;
+                        }
+                    }
+                } else {
+                    currentTeam2 = null; // Pas de deuxième équipe disponible
                 }
+            } else {
+                currentTeam1 = null;
+                currentTeam2 = null;
             }
+        }
+        
+        // Afficher l'équipe 1 si elle existe
+        if (currentTeam1 != null) {
+            TeamView teamView1 = new TeamView(currentTeam1);
+            team1Box.getChildren().add(teamView1);
+        }
+        
+        // Afficher l'équipe 2 si elle existe
+        if (currentTeam2 != null) {
+            TeamView teamView2 = new TeamView(currentTeam2);
+            team2Box.getChildren().add(teamView2);
         }
     }
     
@@ -489,7 +560,18 @@ public class MainController {
             boolean restart = resultDialog.showAndWait();
             
             if (restart) {
-                resetGame();
+                // Réinitialiser l'état du combat
+                combatStarted = false;
+                combatEnded = false;
+                turnCount = 0;
+                
+                // Réinitialiser les équipes pour un nouveau combat (sans changer les équipes sélectionnées)
+                resetTeams();
+                
+                // Mettre à jour l'interface avant de redémarrer le combat
+                updateTeamViews();
+                
+                // Redémarrer le combat avec les mêmes équipes
                 startCombat();
             }
         }
