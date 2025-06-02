@@ -30,18 +30,11 @@ public class CombatResetTest {
         team1 = new Team("TestTeam1");
         team2 = new Team("TestTeam2");
         
-        // Ajouter des personnages aux équipes
-        team1.addPlayer(new Warrior("Warrior1"));
-        team1.addPlayer(new Wizard("Wizard1"));
-        team1.addPlayer(new Priest("Priest1"));
-        
-        team2.addPlayer(new Warrior("Warrior2"));
-        team2.addPlayer(new Wizard("Wizard2"));
-        team2.addPlayer(new Priest("Priest2"));
-        
         // Enregistrer les équipes dans le gestionnaire d'équipes
-        teamManager.addTeam(team1.getName());
-        teamManager.addTeam(team2.getName());
+        // Nous utilisons les références retournées par addTeam pour s'assurer
+        // que nous travaillons avec les instances gérées par le TeamManager
+        team1 = teamManager.addTeam(team1.getName());
+        team2 = teamManager.addTeam(team2.getName());
         
         // Créer des références aux personnages pour les ajouter via le gestionnaire
         GameCharacter warrior1 = new Warrior("Warrior1");
@@ -52,16 +45,9 @@ public class CombatResetTest {
         GameCharacter wizard2 = new Wizard("Wizard2");
         GameCharacter priest2 = new Priest("Priest2");
         
-        // Ajouter les personnages aux équipes
-        team1.addPlayer(warrior1);
-        team1.addPlayer(wizard1);
-        team1.addPlayer(priest1);
-        
-        team2.addPlayer(warrior2);
-        team2.addPlayer(wizard2);
-        team2.addPlayer(priest2);
-        
         // Ajouter les personnages aux équipes via le gestionnaire
+        // Nous utilisons uniquement le gestionnaire pour ajouter les personnages
+        // afin de respecter la limite de taille d'équipe définie dans GameConfiguration
         teamManager.addCharacterToTeam(warrior1, team1);
         teamManager.addCharacterToTeam(wizard1, team1);
         teamManager.addCharacterToTeam(priest1, team1);

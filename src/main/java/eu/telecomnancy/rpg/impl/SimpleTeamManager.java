@@ -1,6 +1,7 @@
 package eu.telecomnancy.rpg.impl;
 
 import eu.telecomnancy.rpg.GameCharacter;
+import eu.telecomnancy.rpg.GameConfiguration;
 import eu.telecomnancy.rpg.Team;
 import eu.telecomnancy.rpg.TeamManager;
 
@@ -40,6 +41,15 @@ public class SimpleTeamManager implements TeamManager {
     
     @Override
     public void addCharacterToTeam(GameCharacter character, Team team) {
+        // Vérifier si l'équipe a atteint sa taille maximale selon la configuration
+        GameConfiguration config = GameConfiguration.getInstance();
+        int maxTeamSize = config.getMaxTeamSize();
+        
+        if (team.size() >= maxTeamSize) {
+            throw new IllegalStateException("Cannot add character to team '" + team.getName() + 
+                    "'. Maximum team size (" + maxTeamSize + ") reached.");
+        }
+        
         team.addPlayer(character);
     }
     
