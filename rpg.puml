@@ -1,29 +1,247 @@
 @startuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
 
+' =========================
+' CONFIGURATION (Singleton)
+' =========================
+class GameConfiguration {
+  -instance : GameConfiguration
+  -difficulty : int
+  -maxTeamSize : int
+  +getInstance() : GameConfiguration
+}
+
+GameConfiguration --> GameConfiguration : <<creates>>\ninstance unique
+
+' =========================
+' DOMAIN - CHARACTERS
+' =========================
 abstract class GameCharacter {
-    String name
-    int health
-    int experiencepoints
-    int level
-
+  -name : String
+  -hp : int
+  -state : State
+  -strategy : CombatStrategy
+  -observers : List<CharacterObserver>
+  +attack(target)
+  +takeDamage(int)
+  +heal(int)
+  +update()
+  +setStrategy(CombatStrategy)
+  +setState(State)
+  +attach(CharacterObserver)
+  +detach(CharacterObserver)
+  +notifyObservers()
+  +accept(CharacterVisitor)
 }
 
-class Warrior extends GameCharacter {
-    int strength
+class Warrior
+class Wizard
+class Priest
+
+GameCharacter <|-- Warrior : <<extends>>
+GameCharacter <|-- Wizard  : <<extends>>
+GameCharacter <|-- Priest  : <<extends>>
+
+' =========================
+' FACTORY METHOD
+' =========================
+interface CharacterCreator {
+  +createCharacter() : GameCharacter
 }
 
-class Wizard extends GameCharacter {
-    int intelligence
-}
+class WarriorCreator
+class WizardCreator
+class PriestCreator
 
-class Healer extends GameCharacter {
-    int wisdom
-}
+CharacterCreator <|-- WarriorCreator : <<implements>>
+CharacterCreator <|-- WizardCreator  : <<implements>>
+CharacterCreator <|-- PriestCreator  : <<implements>>
 
+CharacterCreator --> GameCharacter : <<creates>>
+
+' =========================
+' TEAM (Builder + Prototype)
+' =========================
 class Team {
-    String name
+  -members : List<GameCharacter>
+  +add(GameCharacter)
+  +remove(GameCharacter)
+  +clone() : Team
 }
 
-Team "1" *-- "1..*" GameCharacter
+class TeamBuilder {
+  -team : Team
+  +addCharacter(GameCharacter)
+  +build() : Team
+}
+
+TeamBuilder --> Team : <<builds>>
+Team "1" o-- "*" GameCharacter : <<aggregates>>
+
+Team --> Team : <<clones>>\n(Prototype)
+
+' =========================
+' STRATEGY
+' =========================
+interface CombatStrategy {
+  +computeAttackDamage(attacker, target)
+  +computeDefenseDamage(attacker, target)
+}
+
+class AggressiveStrategy
+class NeutralStrategy
+class DefensiveStrategy
+
+CombatStrategy <|-- AggressiveStrategy : <<implements>>
+CombatStrategy <|-- NeutralStrategy    : <<implements>>
+CombatStrategy <|-- DefensiveStrategy  : <<implements>>
+
+GameCharacter --> CombatStrategy : <<delegates combat behavior>>
+
+' =========================
+' STATE (PARTIE 5)
+' =========================
+interface State {
+  +onEnter(GameCharacter)
+  +onUpdate(GameCharacter)
+  +onAttack(GameCharacter, GameCharacter)
+}
+
+class AliveState
+class NormalState
+class WoundedState
+class ScaredState
+class DeadState
+
+State <|-- AliveState   : <<implements>>
+State <|-- NormalState  : <<implements>>
+State <|-- WoundedState : <<implements>>
+State <|-- ScaredState  : <<implements>>
+State <|-- DeadState    : <<implements>>
+
+GameCharacter --> State : <<delegates state-specific behavior>>
+
+' =========================
+' OBSERVER
+' =========================
+interface CharacterObserver {
+  +update(GameCharacter)
+}
+
+class LevelUpObserver
+class DeathObserver
+class CombatDeathObserver
+class CompositeObserver {
+  -observers : List<CharacterObserver>
+  +addObserver(CharacterObserver)
+}
+
+CharacterObserver <|-- LevelUpObserver     : <<implements>>
+CharacterObserver <|-- DeathObserver       : <<implements>>
+CharacterObserver <|-- CombatDeathObserver : <<implements>>
+CharacterObserver <|-- CompositeObserver   : <<implements>>
+
+GameCharacter --> CharacterObserver : <<notifies>>
+
+CompositeObserver --> CharacterObserver : <<contains>>
+
+' =========================
+' VISITOR
+' =========================
+interface CharacterVisitor {
+  +visit(Warrior)
+  +visit(Wizard)
+  +visit(Priest)
+}
+
+class BuffVisitor
+class DamageVisitor
+class HealVisitor
+class DebuffVisitor
+
+CharacterVisitor <|-- BuffVisitor   : <<implements>>
+CharacterVisitor <|-- DamageVisitor : <<implements>>
+CharacterVisitor <|-- HealVisitor   : <<implements>>
+CharacterVisitor <|-- DebuffVisitor : <<implements>>
+
+GameCharacter --> CharacterVisitor : <<accepts>>
+
+' =========================
+' DECORATOR
+' =========================
+abstract class CharacterDecorator extends GameCharacter {
+  -wrapped : GameCharacter
+}
+
+class ArmoredDecorator
+class InvincibleDecorator
+
+CharacterDecorator <|-- ArmoredDecorator   : <<extends>>
+CharacterDecorator <|-- InvincibleDecorator: <<extends>>
+
+CharacterDecorator --> GameCharacter : <<wraps>>
+
+' =========================
+' COMMAND
+' =========================
+interface Command {
+  +execute()
+}
+
+class AttackCommand
+class HealCommand
+class HealTeamCommand
+class BuffTeamCommand
+
+Command <|-- AttackCommand    : <<implements>>
+Command <|-- HealCommand      : <<implements>>
+Command <|-- HealTeamCommand  : <<implements>>
+Command <|-- BuffTeamCommand  : <<implements>>
+
+class GameInvoker {
+  -commands : List<Command>
+  +addCommand(Command)
+  +executeAll()
+}
+
+GameInvoker --> Command : <<invokes>>
+
+' =========================
+' FACADE
+' =========================
+interface TeamManager {
+  +addTeam(Team)
+  +removeTeam(Team)
+}
+
+interface CombatManager {
+  +attack(Team, Team)
+  +heal(Team)
+  +buff(Team)
+}
+
+class SimpleTeamManager
+class SimpleCombatManager
+
+TeamManager <|-- SimpleTeamManager : <<implements>>
+CombatManager <|-- SimpleCombatManager : <<implements>>
+
+SimpleTeamManager --> Team : <<manages>>
+SimpleCombatManager --> Team : <<orchestrates combat>>
+SimpleCombatManager --> GameCharacter : <<uses>>
+
+' =========================
+' CONTROLLER
+' =========================
+class GameController {
+  -teamManager : TeamManager
+  -combatManager : CombatManager
+  -invoker : GameInvoker
+}
+
+GameController --> TeamManager   : <<controls>>
+GameController --> CombatManager : <<controls>>
+GameController --> GameInvoker   : <<uses>>
 
 @enduml
