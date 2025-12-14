@@ -1,9 +1,9 @@
 package eu.telecomnancy.rpg.gui.utils;
 
-import eu.telecomnancy.rpg.GameCharacter;
-import eu.telecomnancy.rpg.Priest;
-import eu.telecomnancy.rpg.Warrior;
-import eu.telecomnancy.rpg.Wizard;
+import eu.telecomnancy.rpg.domain.GameCharacter;
+import eu.telecomnancy.rpg.domain.Priest;
+import eu.telecomnancy.rpg.domain.Warrior;
+import eu.telecomnancy.rpg.domain.Wizard;
 import javafx.scene.image.Image;
 
 import java.io.InputStream;

@@ -1,9 +1,9 @@
 package eu.telecomnancy.rpg.gui.components;
 
-import eu.telecomnancy.rpg.GameCharacter;
-import eu.telecomnancy.rpg.Priest;
-import eu.telecomnancy.rpg.Warrior;
-import eu.telecomnancy.rpg.Wizard;
+import eu.telecomnancy.rpg.domain.GameCharacter;
+import eu.telecomnancy.rpg.domain.Priest;
+import eu.telecomnancy.rpg.domain.Warrior;
+import eu.telecomnancy.rpg.domain.Wizard;
 import eu.telecomnancy.rpg.gui.utils.ImageUtils;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -141,7 +141,7 @@ public class CharacterView extends VBox {
         levelLabel.setText("Level: " + character.getLevel());
         
         int health = character.getHealth();
-        int maxHealth = 100; // Valeur par défaut pour la santé maximale
+        int maxHealth = character.getMaxHealth();; 
         
         healthLabel.setText(health + "/" + maxHealth);
         healthBar.setProgress((double) health / maxHealth);

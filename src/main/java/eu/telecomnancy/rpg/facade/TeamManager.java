@@ -1,6 +1,9 @@
-package eu.telecomnancy.rpg;
+package eu.telecomnancy.rpg.facade;
 
 import java.util.Collection;
+
+import eu.telecomnancy.rpg.domain.GameCharacter;
+import eu.telecomnancy.rpg.domain.team.Team;
 
 // The following interface describes the functions of a team manager facade
 // The team manager helps to manage collection of teams, to create
@@ -24,4 +27,6 @@ public interface TeamManager {
      * Cela restaure notamment les points de vie de tous les personnages à leur valeur maximale.
      */
     void resetTeams();
+
+    
 }

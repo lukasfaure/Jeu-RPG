@@ -1,6 +1,6 @@
 package eu.telecomnancy.rpg.impl;
 
-import eu.telecomnancy.rpg.Team;
+import eu.telecomnancy.rpg.domain.team.Team;
 
 /**
  * Interface pour écouter les changements d'état du combat.

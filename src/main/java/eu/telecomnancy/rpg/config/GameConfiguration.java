@@ -1,4 +1,4 @@
-package eu.telecomnancy.rpg;
+package eu.telecomnancy.rpg.config;
 public final class GameConfiguration {
 
     // Instance unique de la configuration du jeu
@@ -19,7 +19,7 @@ public final class GameConfiguration {
     private GameConfiguration() {
         // Valeurs par défaut
         this.max_size_team = 4;
-        this.niveau_difficulte = Difficulty.MOYEN;
+        this.difficulty = Difficulty.NORMAL;
     }
 
     /**
@@ -48,6 +48,6 @@ public final class GameConfiguration {
     }
 
     public void setSize_max_team(int taille_max_equipe) {
-        this.taille_max_equipe = taille_max_equipe;
+        this.max_size_team = taille_max_equipe;
     }
 }

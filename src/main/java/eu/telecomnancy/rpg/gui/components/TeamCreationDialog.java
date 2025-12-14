@@ -1,10 +1,10 @@
 package eu.telecomnancy.rpg.gui.components;
 
-import eu.telecomnancy.rpg.GameCharacter;
-import eu.telecomnancy.rpg.Priest;
-import eu.telecomnancy.rpg.Team;
-import eu.telecomnancy.rpg.Warrior;
-import eu.telecomnancy.rpg.Wizard;
+import eu.telecomnancy.rpg.domain.GameCharacter;
+import eu.telecomnancy.rpg.domain.Priest;
+import eu.telecomnancy.rpg.domain.Warrior;
+import eu.telecomnancy.rpg.domain.Wizard;
+import eu.telecomnancy.rpg.domain.team.Team;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;

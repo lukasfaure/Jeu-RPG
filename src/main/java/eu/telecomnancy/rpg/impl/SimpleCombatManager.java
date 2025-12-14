@@ -1,293 +1,426 @@
 package eu.telecomnancy.rpg.impl;
 
-import eu.telecomnancy.rpg.CombatManager;
-import eu.telecomnancy.rpg.GameCharacter;
-import eu.telecomnancy.rpg.Team;
+import eu.telecomnancy.rpg.domain.GameCharacter;
+import eu.telecomnancy.rpg.domain.team.Team;
+import eu.telecomnancy.rpg.facade.CombatManager;
+import eu.telecomnancy.rpg.patterns.command.AttackCommand;
+import eu.telecomnancy.rpg.patterns.command.BuffTeamCommand;
+import eu.telecomnancy.rpg.patterns.command.GameInvoker;
+import eu.telecomnancy.rpg.patterns.command.HealTeamCommand;
+import eu.telecomnancy.rpg.patterns.observer.CharacterObserver;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Random;
+import java.util.*;
 
 /**
  * Implémentation simple du gestionnaire de combats.
+ * TOUTE la logique métier du combat tour par tour est ici.
+ *
+ * Règles :
+ * - Tour joueur = équipe team1 (héros)
+ * - 1 action par personnage vivant pendant le tour joueur (attaque OU heal OU buff)
+ * - Quand tous les vivants ont agi, le tour IA est déclenché automatiquement
+ * - "Next Turn" force le tour IA (fin de tour joueur)
  */
 public class SimpleCombatManager implements CombatManager {
-    
+
     private Team team1;
     private Team team2;
+
     private boolean combatInProgress;
     private Team winner;
     private Team loser;
-    private Random random;
-    private List<CombatListener> listeners;
-    private List<CombatStateListener> stateListeners;
-    
+
+    private final Random random = new Random();
+    private final GameInvoker invoker = new GameInvoker();
+
+    private final List<CombatListener> listeners = new ArrayList<>();
+    private final List<CombatStateListener> stateListeners = new ArrayList<>();
+
+    // Tour joueur : personnages ayant déjà agi dans ce tour
+    private final Set<GameCharacter> actedThisTurn = new HashSet<>();
+
+    // Compteur de tours IA joués (utile pour ton dialogue)
+    private int turnCount = 0;
+
     /**
-     * Interface pour écouter les événements de combat.
+     * Équipe active (celle dont c'est le tour).
+     * Par convention : team1 = joueur, team2 = IA.
      */
+    private Team activeTeam;
+
+    /**
+     * Observer utilisé uniquement pendant un combat.
+     * Il sert à relayer l'événement de mort vers les listeners de combat (GUI/tests).
+     */
+    private final CharacterObserver combatDeathObserver = new CharacterObserver() {
+        @Override
+        public void onDeath(GameCharacter character) {
+            if (character == null) return;
+            if (!combatInProgress) return;
+
+            notifyCombatEvent(character.getName() + " has been defeated!");
+            notifyCharacterDefeated(character.getName());
+        }
+
+        @Override
+        public void onLevelUp(GameCharacter character, int oldLevel, int newLevel) {
+            // Pas utile ici pour le combat, on ignore.
+        }
+    };
+
     public interface CombatListener {
         void onCombatEvent(String message);
     }
-    
-    public SimpleCombatManager() {
-        random = new Random();
-        listeners = new ArrayList<>();
-        stateListeners = new ArrayList<>();
-    }
-    
-    /**
-     * Ajoute un écouteur d'événements de combat.
-     * 
-     * @param listener l'écouteur à ajouter
-     */
+
     public void addCombatListener(CombatListener listener) {
-        listeners.add(listener);
+        if (listener != null) listeners.add(listener);
     }
-    
-    /**
-     * Retire un écouteur d'événements de combat.
-     * 
-     * @param listener l'écouteur à retirer
-     */
+
     public void removeCombatListener(CombatListener listener) {
         listeners.remove(listener);
     }
-    
-    /**
-     * Ajoute un écouteur d'événements d'état du combat.
-     * 
-     * @param listener l'écouteur à ajouter
-     */
+
     public void addCombatStateListener(CombatStateListener listener) {
-        stateListeners.add(listener);
+        if (listener != null) stateListeners.add(listener);
     }
-    
-    /**
-     * Retire un écouteur d'événements d'état du combat.
-     * 
-     * @param listener l'écouteur à retirer
-     */
+
     public void removeCombatStateListener(CombatStateListener listener) {
         stateListeners.remove(listener);
     }
-    
-    /**
-     * Notifie tous les écouteurs d'un événement de combat.
-     * 
-     * @param message le message de l'événement
-     */
+
     private void notifyCombatEvent(String message) {
         for (CombatListener listener : listeners) {
             listener.onCombatEvent(message);
         }
     }
-    
-    /**
-     * Notifie tous les écouteurs du début d'un combat.
-     * 
-     * @param team1 la première équipe
-     * @param team2 la deuxième équipe
-     */
+
     private void notifyCombatStarted(Team team1, Team team2) {
         for (CombatStateListener listener : stateListeners) {
             listener.onCombatStarted(team1, team2);
         }
     }
-    
-    /**
-     * Notifie tous les écouteurs de la fin d'un combat.
-     * 
-     * @param winner l'équipe gagnante
-     * @param loser l'équipe perdante
-     */
+
     private void notifyCombatEnded(Team winner, Team loser) {
         for (CombatStateListener listener : stateListeners) {
             listener.onCombatEnded(winner, loser);
         }
     }
-    
-    /**
-     * Notifie tous les écouteurs de la fin d'un tour.
-     * 
-     * @param activeTeam l'équipe qui vient de jouer
-     * @param opposingTeam l'équipe adverse
-     */
+
     private void notifyTurnCompleted(Team activeTeam, Team opposingTeam) {
         for (CombatStateListener listener : stateListeners) {
             listener.onTurnCompleted(activeTeam, opposingTeam);
         }
     }
-    
-    /**
-     * Notifie tous les écouteurs qu'un personnage a subi des dégâts.
-     * 
-     * @param characterName le nom du personnage
-     * @param damage les dégâts infligés
-     * @param remainingHealth la vie restante
-     */
+
     private void notifyCharacterDamaged(String characterName, int damage, int remainingHealth) {
         for (CombatStateListener listener : stateListeners) {
             listener.onCharacterDamaged(characterName, damage, remainingHealth);
         }
     }
-    
-    /**
-     * Notifie tous les écouteurs qu'un personnage a été vaincu.
-     * 
-     * @param characterName le nom du personnage vaincu
-     */
+
     private void notifyCharacterDefeated(String characterName) {
         for (CombatStateListener listener : stateListeners) {
             listener.onCharacterDefeated(characterName);
         }
     }
-    
+
     @Override
     public void startCombat(Team team1, Team team2) {
+        if (team1 == null || team2 == null) {
+            throw new IllegalArgumentException("teams cannot be null");
+        }
+
         this.team1 = team1;
         this.team2 = team2;
+
         this.combatInProgress = true;
         this.winner = null;
         this.loser = null;
-        
+
+        this.turnCount = 0;
+        this.actedThisTurn.clear();
+
+        // Le joueur commence
+        this.activeTeam = team1;
+
+        attachCombatObservers();
+
         notifyCombatEvent("Combat started between " + team1.getName() + " and " + team2.getName() + "!");
         notifyCombatStarted(team1, team2);
     }
-    
+
     @Override
     public void stopCombat() {
-        this.combatInProgress = false;
-        
+        combatInProgress = false;
+        detachCombatObservers();
+
         if (winner != null) {
             notifyCombatEvent("Combat ended. " + winner.getName() + " wins!");
         } else {
             notifyCombatEvent("Combat stopped without a winner.");
         }
-        
+
         notifyCombatEnded(winner, loser);
     }
-    
+
     @Override
     public boolean isCombatInProgress() {
         return combatInProgress;
     }
-    
+
+    /**
+     * API historique : dans ton modèle, "Next Turn" = fin du tour joueur -> tour IA.
+     */
     @Override
     public void nextTurn() {
-        if (!combatInProgress) {
-            notifyCombatEvent("No combat in progress!");
-            return;
-        }
-        
-        // Exécuter le tour de l'équipe 1 contre l'équipe 2
-        executeTurn(team1, team2);
-        
-        // Vérifier si l'équipe 2 est vaincue après l'attaque de l'équipe 1
-        if (!team2.hasLivingCharacters()) {
-            // L'équipe 2 est vaincue, l'équipe 1 gagne
-            winner = team1;
-            loser = team2;
-            combatInProgress = false;
-            notifyCombatEvent(team1.getName() + " wins the combat!");
-            notifyCombatEnded(winner, loser);
-            return; // Fin du combat, pas besoin de continuer
-        }
-        
-        // Exécuter le tour de l'équipe 2 contre l'équipe 1
-        executeTurn(team2, team1);
-        
-        // Vérifier si l'équipe 1 est vaincue après l'attaque de l'équipe 2
-        if (!team1.hasLivingCharacters()) {
-            // L'équipe 1 est vaincue, l'équipe 2 gagne
-            winner = team2;
-            loser = team1;
-            combatInProgress = false;
-            notifyCombatEvent(team2.getName() + " wins the combat!");
-            notifyCombatEnded(winner, loser);
-        } else {
-            // Le combat continue, notifier la fin du tour
-            notifyCombatEvent("Turn completed. Both teams have played. Next turn starting...");
-            notifyTurnCompleted(team1, team2);
-            notifyTurnCompleted(team2, team1);
-        }
+        endPlayerTurn();
     }
-    
-    
+
     @Override
     public Team getWinner() {
         return winner;
     }
-    
+
     @Override
     public Team getLoser() {
         return loser;
     }
-    
+
     @Override
     public Team getTeam1() {
         return team1;
     }
-    
+
     @Override
     public Team getTeam2() {
         return team2;
     }
-    
+
+    /**
+     * Retourne l'équipe dont c'est le tour.
+     * (Méthode attendue si ton interface CombatManager la déclare.)
+     */
+    @Override
+    public Team getActiveTeam() {
+        return activeTeam;
+    }
+
+    // ---------------------------------------------------------------------
+    // Actions joueur (VALIDATION ICI, pas GUI)
+    // ---------------------------------------------------------------------
+
+    @Override
+    public boolean playerAttack(GameCharacter attacker, GameCharacter target) {
+        if (!combatInProgress) return false;
+        if (activeTeam != team1) {
+            notifyCombatEvent("Not player's turn.");
+            return false;
+        }
+        if (!isValidPlayerActor(attacker)) return false;
+        if (target == null || target.isDead()) return false;
+
+        if (actedThisTurn.contains(attacker)) {
+            notifyCombatEvent(attacker.getName() + " has already acted this turn.");
+            return false;
+        }
+
+        int damage = attacker.attack() - target.defense();
+        if (damage > 0) {
+            invoker.add(new AttackCommand(attacker, target, damage));
+            invoker.executeAll();
+            notifyCombatEvent(attacker.getName() + " deals " + damage + " damage to " + target.getName() + "!");
+            notifyCharacterDamaged(target.getName(), damage, target.getHealth());
+        } else {
+            notifyCombatEvent(target.getName() + " blocks the attack from " + attacker.getName() + "!");
+        }
+
+        actedThisTurn.add(attacker);
+        checkCombatEnd();
+        checkAutoEndPlayerTurn();
+        return true;
+    }
+
+    @Override
+    public boolean playerBuffTeam(GameCharacter caster) {
+        if (!combatInProgress) return false;
+        if (activeTeam != team1) {
+            notifyCombatEvent("Not player's turn.");
+            return false;
+        }
+        if (!isValidPlayerActor(caster)) return false;
+
+        if (actedThisTurn.contains(caster)) {
+            notifyCombatEvent(caster.getName() + " has already acted this turn.");
+            return false;
+        }
+
+        invoker.add(new BuffTeamCommand(team1));
+        invoker.executeAll();
+
+        notifyCombatEvent(caster.getName() + " buffs " + team1.getName() + "!");
+        actedThisTurn.add(caster);
+
+        checkAutoEndPlayerTurn();
+        return true;
+    }
+
+    @Override
+    public boolean playerHealTeam(GameCharacter caster, int amount) {
+        if (!combatInProgress) return false;
+        if (activeTeam != team1) {
+            notifyCombatEvent("Not player's turn.");
+            return false;
+        }
+        if (amount <= 0) return false;
+        if (!isValidPlayerActor(caster)) return false;
+
+        if (actedThisTurn.contains(caster)) {
+            notifyCombatEvent(caster.getName() + " has already acted this turn.");
+            return false;
+        }
+
+        invoker.add(new HealTeamCommand(team1, amount));
+        invoker.executeAll();
+
+        notifyCombatEvent(caster.getName() + " heals " + team1.getName() + " for " + amount + "!");
+        actedThisTurn.add(caster);
+
+        checkAutoEndPlayerTurn();
+        return true;
+    }
+
+    @Override
+    public void endPlayerTurn() {
+        if (!combatInProgress) return;
+
+        // On force uniquement si c'est bien le tour du joueur
+        if (activeTeam != team1) {
+            notifyCombatEvent("Not player's turn.");
+            return;
+        }
+
+        // Passage au tour IA
+        activeTeam = team2;
+
+        // Tour IA
+        turnCount++;
+        executeTurn(team2, team1);
+
+        // Nouveau tour joueur
+        actedThisTurn.clear();
+        activeTeam = team1;
+
+        checkCombatEnd();
+    }
+
+    /**
+     * Tour IA : chaque monstre vivant attaque une cible vivante au hasard.
+     * (Tu peux remplacer par une stratégie d'IA plus tard.)
+     */
     @Override
     public void executeTurn(Team attackingTeam, Team defendingTeam) {
+        if (!combatInProgress) return;
+
         notifyCombatEvent(attackingTeam.getName() + " is attacking!");
-        
-        // Pour chaque personnage vivant de l'équipe attaquante
+
         for (GameCharacter attacker : attackingTeam.getPlayers()) {
-            if (attacker.isDead()) {
-                continue; // Ignorer les personnages morts
-            }
-            
-            // Trouver une cible vivante dans l'équipe défensive
+            if (attacker == null || attacker.isDead()) continue;
+
             GameCharacter target = findRandomLivingTarget(defendingTeam);
-            if (target == null) {
-                break; // Pas de cible vivante, fin du tour
-            }
-            
-            // Appliquer les dégâts à la cible
+            if (target == null) break;
+
             int damage = attacker.attack() - target.defense();
             if (damage > 0) {
-                target.applyDamage(damage);
+                invoker.add(new AttackCommand(attacker, target, damage));
+                invoker.executeAll();
                 notifyCombatEvent(attacker.getName() + " deals " + damage + " damage to " + target.getName() + "!");
                 notifyCharacterDamaged(target.getName(), damage, target.getHealth());
-                
-                // Vérifier si la cible est vaincue
-                if (target.isDead()) {
-                    notifyCombatEvent(target.getName() + " has been defeated!");
-                    notifyCharacterDefeated(target.getName());
-                    // Ne pas supprimer le personnage mort de l'équipe
-                    // defendingTeam.removePlayer(target);
-                }
             } else {
                 notifyCombatEvent(target.getName() + " blocks the attack from " + attacker.getName() + "!");
             }
+
+            if (!defendingTeam.hasLivingCharacters()) break;
         }
-        
+
         notifyCombatEvent(attackingTeam.getName() + " finished their turn.");
+        notifyTurnCompleted(attackingTeam, defendingTeam);
     }
-    
-    /**
-     * Trouve une cible vivante aléatoire dans l'équipe défensive.
-     * 
-     * @param team l'équipe dans laquelle chercher
-     * @return un personnage vivant aléatoire, ou null si aucun n'est vivant
-     */
+
+    // ---------------------------------------------------------------------
+    // Helpers internes
+    // ---------------------------------------------------------------------
+
+    private boolean isValidPlayerActor(GameCharacter c) {
+        if (c == null || c.isDead()) return false;
+        if (team1 == null) return false;
+        return team1.getPlayers().contains(c);
+    }
+
+    private void checkAutoEndPlayerTurn() {
+        if (!combatInProgress) return;
+        if (activeTeam != team1) return;
+
+        Collection<GameCharacter> living = team1.getLivingPlayers();
+        for (GameCharacter c : living) {
+            if (!actedThisTurn.contains(c)) {
+                return;
+            }
+        }
+
+        notifyCombatEvent("All heroes acted — proceeding to enemy turn.");
+        endPlayerTurn();
+    }
+
+    private void checkCombatEnd() {
+        if (!combatInProgress) return;
+
+        boolean team1Alive = team1 != null && team1.hasLivingCharacters();
+        boolean team2Alive = team2 != null && team2.hasLivingCharacters();
+
+        if (team1Alive && team2Alive) return;
+
+        winner = team1Alive ? team1 : (team2Alive ? team2 : null);
+        loser = (winner == team1) ? team2 : team1;
+
+        combatInProgress = false;
+        detachCombatObservers();
+
+        // On "nettoie" l'équipe active
+        activeTeam = null;
+
+        if (winner != null) {
+            notifyCombatEvent("Combat ended. " + winner.getName() + " wins!");
+        } else {
+            notifyCombatEvent("Combat ended without a winner.");
+        }
+        notifyCombatEnded(winner, loser);
+    }
+
+    private void attachCombatObservers() {
+        for (GameCharacter c : team1.getPlayers()) c.addObserver(combatDeathObserver);
+        for (GameCharacter c : team2.getPlayers()) c.addObserver(combatDeathObserver);
+    }
+
+    private void detachCombatObservers() {
+        if (team1 != null) {
+            for (GameCharacter c : team1.getPlayers()) c.removeObserver(combatDeathObserver);
+        }
+        if (team2 != null) {
+            for (GameCharacter c : team2.getPlayers()) c.removeObserver(combatDeathObserver);
+        }
+    }
+
     private GameCharacter findRandomLivingTarget(Team team) {
         Collection<GameCharacter> livingCharacters = team.getLivingPlayers();
-        
-        if (livingCharacters.isEmpty()) {
-            return null;
-        }
-        
-        // Convertir la collection en liste pour pouvoir accéder par index
+        if (livingCharacters.isEmpty()) return null;
+
         List<GameCharacter> livingCharactersList = new ArrayList<>(livingCharacters);
         int randomIndex = random.nextInt(livingCharactersList.size());
         return livingCharactersList.get(randomIndex);
+    }
+
+    // Optionnel : expose turnCount si tu l'utilises dans le dialogue
+    public int getTurnCount() {
+        return turnCount;
     }
 }

@@ -1,6 +1,8 @@
-package eu.telecomnancy.rpg;
+package eu.telecomnancy.rpg.domain;
 
 import java.util.Random;
+
+import eu.telecomnancy.rpg.patterns.visitor.CharacterVisitor;
 
 /**
  * Classe représentant un Prêtre, un personnage spécialisé dans les soins.
@@ -47,12 +49,24 @@ public class Priest extends GameCharacter {
         
         return actualHealAmount;
     }
-    
+
+    @Override
+    public GameCharacter copy() {
+        Priest w = new Priest(this.getName());
+        w.setHealth(this.getHealth());
+        w.setWisdom(this.getWisdom());
+        w.setExperiencePoints(this.getExperiencePoints());
+        w.setLevel(this.getLevel());
+        return w;
+    }
+
     @Override
     public int attack() {
         Random random = new Random();
-        // L'attaque d'un prêtre est faible
-        return (wisdom / 2) + (getLevel() * 3) + random.nextInt(8);
+        // Calcul de l'attaque de base du prêtre (sans stratégie)
+        int baseDamage = (wisdom / 2) + (getLevel() * 3) + random.nextInt(8);
+        // Application de la stratégie de combat
+        return getStrategy().modifyAttack(baseDamage);
     }
     
     @Override
@@ -70,8 +84,12 @@ public class Priest extends GameCharacter {
     
     @Override
     public void applyDamage(int damage) {
-        // Appliquer les dégâts à la santé
-        setHealth(Math.max(0, getHealth() - damage));
+        // Calcul des dégâts de base subis par le prêtre (résilience moyenne)
+        int baseDamage = Math.max(1, damage - (getLevel()));
+        // Application de la stratégie de combat sur les dégâts entrants
+        int finalDamage = getStrategy().modifyIncomingDamage(baseDamage);
+        // Application des dégâts finaux à la santé
+        setHealth(Math.max(0, getHealth() - finalDamage));
     }
     
     /**
@@ -80,5 +98,9 @@ public class Priest extends GameCharacter {
     @Override
     protected int getClassHealthBonus() {
         return 20; // Bonus de santé pour les prêtres
+    }
+@Override
+    public void accept(CharacterVisitor visitor) {
+        visitor.visitPriest(this);
     }
 }

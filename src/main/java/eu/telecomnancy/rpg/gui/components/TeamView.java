@@ -1,10 +1,11 @@
 package eu.telecomnancy.rpg.gui.components;
 
-import eu.telecomnancy.rpg.GameCharacter;
-import eu.telecomnancy.rpg.Team;
+import eu.telecomnancy.rpg.domain.GameCharacter;
+import eu.telecomnancy.rpg.domain.team.Team;
 import javafx.geometry.Insets;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
+import java.util.function.Consumer;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
@@ -17,6 +18,8 @@ public class TeamView extends VBox {
     private Team team;
     private Label nameLabel;
     private VBox charactersContainer;
+    private Consumer<GameCharacter> onCharacterClicked;
+    private CharacterView selectedCharacterView;
     
     /**
      * Crée une nouvelle vue pour une équipe.
@@ -24,8 +27,13 @@ public class TeamView extends VBox {
      * @param team l'équipe à afficher
      */
     public TeamView(Team team) {
+        this(team, null);
+    }
+
+    public TeamView(Team team, Consumer<GameCharacter> onCharacterClicked) {
         super(10);
         this.team = team;
+        this.onCharacterClicked = onCharacterClicked;
         
         setPadding(new Insets(10));
         setStyle("-fx-background-color: #f8f8f8; -fx-border-color: #cccccc; -fx-border-radius: 5;");
@@ -60,6 +68,26 @@ public class TeamView extends VBox {
         // Ajouter chaque personnage
         for (GameCharacter character : team.getPlayers()) {
             CharacterView characterView = new CharacterView(character);
+            // stocker le style original pour restauration
+            characterView.setUserData(characterView.getStyle());
+
+            // installer le handler de clic si présent
+            if (onCharacterClicked != null) {
+                characterView.setOnMouseClicked(e -> {
+                    // gérer le highlight local
+                    if (selectedCharacterView != null && selectedCharacterView != characterView) {
+                        Object orig = selectedCharacterView.getUserData();
+                        selectedCharacterView.setStyle(orig != null ? orig.toString() : "");
+                    }
+                    // appliquer style de sélection
+                    characterView.setStyle(characterView.getStyle() + "; -fx-border-color: #ffd700; -fx-border-width: 3;");
+                    selectedCharacterView = characterView;
+
+                    // notifier l'écouteur
+                    onCharacterClicked.accept(character);
+                });
+            }
+
             charactersContainer.getChildren().add(characterView);
         }
     }

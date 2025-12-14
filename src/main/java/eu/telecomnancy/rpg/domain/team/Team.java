@@ -1,19 +1,35 @@
-package eu.telecomnancy.rpg;
+package eu.telecomnancy.rpg.domain.team;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
 
+import eu.telecomnancy.rpg.domain.GameCharacter;
+import eu.telecomnancy.rpg.patterns.visitor.CharacterVisitor;
 
-
-public class Team {
+public class Team implements Cloneable {
 
     private final String name;
 
-    private Collection<GameCharacter> players;
+    private final List<GameCharacter> players;
 
+    @Override
+    public Team clone() {
+        Team cloneTeam = new Team(this.name);
+        for (GameCharacter p : this.players) {
+            cloneTeam.addPlayer(p.copy());
+        }
+        return cloneTeam;
+    }
+    
     public Team(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Team name cannot be null or blank");
+        }
         this.name = name;
-        players=new ArrayList<GameCharacter>();
+        this.players = new ArrayList<>();
     }
 
     public String getName() {
@@ -21,20 +37,30 @@ public class Team {
     }
     
     public Collection<GameCharacter> getPlayers() {
-        return players;
+        return Collections.unmodifiableList(players);
     }
     public void addPlayer(GameCharacter player) {
+        if (player == null) {
+            throw new IllegalArgumentException("player cannot be null");
+        }
         players.add(player);
     }
 
     public void removePlayer(GameCharacter player) {
+        if (player == null) {
+            throw new IllegalArgumentException("player cannot be null");
+        }
         players.remove(player);
     }
 
     public void removePlayer(String name) {
-        for (GameCharacter player : players) {
-            if (player.getName().equals(name)) {
-                players.remove(player);
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("name cannot be null or blank");
+        }
+        for (Iterator<GameCharacter> it = players.iterator(); it.hasNext(); ) {
+            GameCharacter player = it.next();
+            if (name.equals(player.getName())) {
+                it.remove();
                 return;
             }
         }
@@ -103,5 +129,14 @@ public class Team {
             }
         }
         return livingPlayers;
+    }
+    
+    public void applyVisitor(CharacterVisitor visitor) {
+        if (visitor == null) {
+            throw new IllegalArgumentException("visitor cannot be null");
+        }
+        for (GameCharacter player : players) {
+            player.accept(visitor);
+        }
     }
 }

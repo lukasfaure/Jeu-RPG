@@ -1,8 +1,8 @@
 package eu.telecomnancy.rpg.gui.controllers;
 
-import eu.telecomnancy.rpg.GameCharacter;
-import eu.telecomnancy.rpg.Team;
-import eu.telecomnancy.rpg.TeamManager;
+import eu.telecomnancy.rpg.domain.GameCharacter;
+import eu.telecomnancy.rpg.domain.team.Team;
+import eu.telecomnancy.rpg.facade.TeamManager;
 import eu.telecomnancy.rpg.gui.components.TeamCreationDialog;
 import eu.telecomnancy.rpg.gui.components.TeamSelectionDialog;
 
@@ -50,14 +50,14 @@ public void loadTestData() {
     defaultTeam2 = teamManager.addTeam("Monsters");
  
         // Ajouter des personnages à l'équipe des héros
-        teamManager.addCharacterToTeam(new eu.telecomnancy.rpg.Warrior("Aragorn"), defaultTeam1);
-        teamManager.addCharacterToTeam(new eu.telecomnancy.rpg.Wizard("Gandalf"), defaultTeam1);
-        teamManager.addCharacterToTeam(new eu.telecomnancy.rpg.Priest("Radagast"), defaultTeam1);
+        teamManager.addCharacterToTeam(new eu.telecomnancy.rpg.domain.Warrior("Aragorn"), defaultTeam1);
+        teamManager.addCharacterToTeam(new eu.telecomnancy.rpg.domain.Wizard("Gandalf"), defaultTeam1);
+        teamManager.addCharacterToTeam(new eu.telecomnancy.rpg.domain.Priest("Radagast"), defaultTeam1);
         
         // Ajouter des personnages à l'équipe des monstres
-        teamManager.addCharacterToTeam(new eu.telecomnancy.rpg.Warrior("Troll"), defaultTeam2);
-        teamManager.addCharacterToTeam(new eu.telecomnancy.rpg.Warrior("Goblin"), defaultTeam2);
-        teamManager.addCharacterToTeam(new eu.telecomnancy.rpg.Wizard("Dark Mage"), defaultTeam2);
+        teamManager.addCharacterToTeam(new eu.telecomnancy.rpg.domain.Warrior("Troll"), defaultTeam2);
+        teamManager.addCharacterToTeam(new eu.telecomnancy.rpg.domain.Warrior("Goblin"), defaultTeam2);
+        teamManager.addCharacterToTeam(new eu.telecomnancy.rpg.domain.Wizard("Dark Mage"), defaultTeam2);
         
         // Définir les équipes par défaut pour le combat
         if (combatController != null) {

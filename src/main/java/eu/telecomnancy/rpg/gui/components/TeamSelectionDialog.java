@@ -1,7 +1,7 @@
 package eu.telecomnancy.rpg.gui.components;
 
-import eu.telecomnancy.rpg.Team;
-import eu.telecomnancy.rpg.TeamManager;
+import eu.telecomnancy.rpg.domain.team.Team;
+import eu.telecomnancy.rpg.facade.TeamManager;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;

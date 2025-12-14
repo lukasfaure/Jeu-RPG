@@ -1,6 +1,8 @@
-package eu.telecomnancy.rpg;
+package eu.telecomnancy.rpg.domain;
 
 import java.util.Random;
+
+import eu.telecomnancy.rpg.patterns.visitor.CharacterVisitor;
 
 
 public class Wizard extends GameCharacter {
@@ -24,11 +26,23 @@ public class Wizard extends GameCharacter {
 
     private static final Random RANDOM = new Random();
     
-     @Override
-     public int attack() {
-         // L'attaque d'un magicien est basée sur l'intelligence et peut être très puissante
-        return intelligence + (getLevel() * 7) + RANDOM.nextInt(15);
-     }
+    @Override
+    public int attack() {
+        // Calcul de l'attaque de base du magicien (sans stratégie)
+        int baseDamage = intelligence + (getLevel() * 7) + RANDOM.nextInt(15);
+        // Application de la stratégie de combat
+        return getStrategy().modifyAttack(baseDamage);
+    }
+
+@Override
+public GameCharacter copy() {
+    Wizard w = new Wizard(this.getName());
+    w.setHealth(this.getHealth());
+    w.setIntelligence(this.getIntelligence());
+    w.setExperiencePoints(this.getExperiencePoints());
+    w.setLevel(this.getLevel());
+    return w;
+}
 
 @Override
      public int defense() {
@@ -44,8 +58,12 @@ public class Wizard extends GameCharacter {
 
     @Override
     public void applyDamage(int damage) {
-        // Appliquer les dégâts à la santé
-        setHealth(Math.max(0, getHealth() - damage));
+        // Calcul des dégâts de base subis par le magicien (vulnérabilité naturelle)
+        int baseDamage = damage + (damage / 5);
+        // Application de la stratégie de combat sur les dégâts entrants
+        int finalDamage = getStrategy().modifyIncomingDamage(baseDamage);
+        // Application des dégâts finaux à la santé
+        setHealth(Math.max(0, getHealth() - finalDamage));
     }
     
     /**
@@ -55,5 +73,8 @@ public class Wizard extends GameCharacter {
     protected int getClassHealthBonus() {
         return 0; // Pas de bonus pour les magiciens
     }
-    
+@Override
+    public void accept(CharacterVisitor visitor) {
+        visitor.visitWizard(this);
+    }
 }
