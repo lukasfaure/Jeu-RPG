@@ -5,6 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import eu.telecomnancy.rpg.domain.GameCharacter;
+import eu.telecomnancy.rpg.domain.Priest;
+import eu.telecomnancy.rpg.domain.Warrior;
+import eu.telecomnancy.rpg.domain.Wizard;
+import eu.telecomnancy.rpg.domain.team.Team;
+import eu.telecomnancy.rpg.facade.CombatManager;
+import eu.telecomnancy.rpg.facade.TeamManager;
 import eu.telecomnancy.rpg.impl.SimpleCombatManager;
 import eu.telecomnancy.rpg.impl.SimpleTeamManager;
 import org.junit.jupiter.api.BeforeEach;

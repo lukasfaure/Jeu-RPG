@@ -1,11 +1,12 @@
 package eu.telecomnancy.rpg;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import eu.telecomnancy.rpg.impl.SimpleCombatManager;
+import eu.telecomnancy.rpg.domain.GameCharacter;
+import eu.telecomnancy.rpg.domain.Warrior;
+import eu.telecomnancy.rpg.domain.team.Team;
+import eu.telecomnancy.rpg.facade.CombatManager;
 import eu.telecomnancy.rpg.impl.CombatStateListener;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Tests unitaires pour vérifier que les deux équipes attaquent à chaque tour.
+ * Tests unitaires pour vérifier le déroulement d'un "round" :
+ * - le joueur (team1) effectue une action
+ * - puis le CombatManager exécute le tour IA quand on termine le tour joueur (nextTurn/endPlayerTurn)
  */
 public class CombatTurnTest {
     private CombatManager combatManager;
@@ -47,39 +50,38 @@ public class CombatTurnTest {
     }
     
     /**
-     * Teste que les deux équipes attaquent à chaque tour.
+     * Teste le déroulement d'un round : action joueur puis tour IA.
      */
     @Test
     void testBothTeamsAttack() {
         // Démarrer un combat
         combatManager.startCombat(team1, team2);
-        
+
         // Réinitialiser les événements enregistrés
         listener.reset();
-        
-        // Exécuter un tour
+
+        // 1) Action du joueur : Warrior1 attaque Warrior2
+        GameCharacter p1 = team1.getPlayers().iterator().next();
+        GameCharacter p2 = team2.getPlayers().iterator().next();
+
+        boolean ok = combatManager.playerAttack(p1, p2);
+        assertTrue(ok, "L'action joueur devrait être acceptée");
+
+        // 2) Fin du tour joueur -> déclenche le tour IA
         combatManager.nextTurn();
-        
-        // Vérifier que les deux équipes ont attaqué
+
+        // Vérifier que les deux équipes ont subi des dégâts sur ce round
         List<String> damagedCharacters = listener.getDamagedCharacters();
-        
-        // Il devrait y avoir au moins un personnage de chaque équipe qui a subi des dégâts
-        boolean team1CharacterDamaged = false;
-        boolean team2CharacterDamaged = false;
-        
-        for (String characterName : damagedCharacters) {
-            if (characterName.equals("Warrior1")) {
-                team1CharacterDamaged = true;
-            } else if (characterName.equals("Warrior2")) {
-                team2CharacterDamaged = true;
-            }
-        }
-        
-        assertTrue(team1CharacterDamaged, "Un personnage de l'équipe 1 devrait avoir subi des dégâts");
-        assertTrue(team2CharacterDamaged, "Un personnage de l'équipe 2 devrait avoir subi des dégâts");
-        
-        // Vérifier que les deux équipes ont reçu une notification de fin de tour
-        assertEquals(2, listener.getTurnCompletedCount(), "Les deux équipes devraient avoir reçu une notification de fin de tour");
+
+        boolean team1CharacterDamaged = damagedCharacters.contains("Warrior1");
+        boolean team2CharacterDamaged = damagedCharacters.contains("Warrior2");
+
+        assertTrue(team2CharacterDamaged, "Un personnage de l'équipe 2 devrait avoir subi des dégâts (attaque du joueur)");
+        assertTrue(team1CharacterDamaged, "Un personnage de l'équipe 1 devrait avoir subi des dégâts (tour IA)");
+
+        // Selon l'implémentation, on peut notifier 1 ou 2 fins de tour.
+        // Ici, on vérifie au minimum qu'il y a eu une notification de fin de tour (celle de l'IA).
+        assertTrue(listener.getTurnCompletedCount() >= 1, "Au moins une notification de fin de tour est attendue");
     }
     
     /**

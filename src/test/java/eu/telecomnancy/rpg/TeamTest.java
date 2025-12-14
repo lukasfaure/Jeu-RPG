@@ -6,11 +6,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.Collection;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import eu.telecomnancy.rpg.domain.GameCharacter;
+import eu.telecomnancy.rpg.domain.Priest;
+import eu.telecomnancy.rpg.domain.Warrior;
+import eu.telecomnancy.rpg.domain.Wizard;
+import eu.telecomnancy.rpg.domain.team.Team;
 
 class TeamTest {
     private Team team;
@@ -113,5 +120,44 @@ class TeamTest {
         
         assertTrue(team.containsPlayer(warrior));
         assertTrue(team.containsPlayer("TestWarrior"));
+    }
+    @Test
+    void getPlayers_returnsUnmodifiableCollection() {
+        team.addPlayer(warrior);
+
+        Collection<GameCharacter> players = team.getPlayers();
+
+        assertThrows(UnsupportedOperationException.class, () -> {
+            players.add(new Warrior("Hacker"));
+        });
+    }
+
+    @Test
+    void teamNameCannotBeNullOrBlank() {
+        assertThrows(IllegalArgumentException.class, () -> new Team(null));
+        assertThrows(IllegalArgumentException.class, () -> new Team(""));
+        assertThrows(IllegalArgumentException.class, () -> new Team("   "));
+    }
+
+    @Test
+    void addPlayerRejectsNull() {
+        assertThrows(IllegalArgumentException.class, () -> team.addPlayer(null));
+    }
+
+    @Test
+    void removePlayerByReferenceRejectsNull() {
+        assertThrows(IllegalArgumentException.class, () -> team.removePlayer((GameCharacter) null));
+    }
+
+    @Test
+    void removePlayerByNameRejectsInvalidName() {
+        assertThrows(IllegalArgumentException.class, () -> team.removePlayer((String) null));
+        assertThrows(IllegalArgumentException.class, () -> team.removePlayer(""));
+        assertThrows(IllegalArgumentException.class, () -> team.removePlayer("   "));
+    }
+
+    @Test
+    void applyVisitorRejectsNull() {
+        assertThrows(IllegalArgumentException.class, () -> team.applyVisitor(null));
     }
 }

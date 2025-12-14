@@ -6,6 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.junit.jupiter.api.Test;
+
+import eu.telecomnancy.rpg.domain.Priest;
+import eu.telecomnancy.rpg.domain.Warrior;
+import eu.telecomnancy.rpg.domain.Wizard;
+
 import org.junit.jupiter.api.BeforeEach;
 
 public class CharacterTest {
@@ -164,15 +169,18 @@ public class CharacterTest {
         
         warrior.applyDamage(damageAmount);
         
-        assertEquals(initialHealth - damageAmount, warrior.getHealth());
+        // Le Warrior réduit les dégâts de base de (level * 2), avec un minimum de 1 dégât
+        int expectedDamage = Math.max(1, damageAmount - (warrior.getLevel() * 2));
+        assertEquals(initialHealth - expectedDamage, warrior.getHealth());
     }
     
     @Test
     void testApplyDamageNotBelowZero() {
-        int damageAmount = warrior.getHealth() + 100; // Damage more than health
+        int damageAmount = warrior.getHealth() + 100; // Dégâts largement supérieurs à la vie
         
         warrior.applyDamage(damageAmount);
         
+        // Même avec la réduction de dégâts, on doit atteindre 0 HP (jamais en dessous)
         assertEquals(0, warrior.getHealth(), "Health should not go below zero");
     }
     
