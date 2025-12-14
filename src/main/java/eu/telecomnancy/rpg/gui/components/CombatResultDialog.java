@@ -1,6 +1,5 @@
 package eu.telecomnancy.rpg.gui.components;
 
-import eu.telecomnancy.rpg.Team;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -20,6 +19,8 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 
 import java.io.File;
+
+import eu.telecomnancy.rpg.domain.team.Team;
 
 /**
  * Dialogue pour afficher le résultat d'un combat.

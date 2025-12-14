@@ -8,12 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import eu.telecomnancy.rpg.GameCharacter;
-import eu.telecomnancy.rpg.Priest;
-import eu.telecomnancy.rpg.Team;
-import eu.telecomnancy.rpg.TeamManager;
-import eu.telecomnancy.rpg.Warrior;
-import eu.telecomnancy.rpg.Wizard;
+import eu.telecomnancy.rpg.domain.GameCharacter;
+import eu.telecomnancy.rpg.domain.Priest;
+import eu.telecomnancy.rpg.domain.Warrior;
+import eu.telecomnancy.rpg.domain.Wizard;
+import eu.telecomnancy.rpg.domain.team.Team;
+import eu.telecomnancy.rpg.facade.TeamManager;
 import eu.telecomnancy.rpg.impl.SimpleCombatManager;
 import eu.telecomnancy.rpg.impl.SimpleTeamManager;
 

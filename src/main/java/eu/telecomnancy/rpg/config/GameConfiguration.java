@@ -18,7 +18,7 @@ public final class GameConfiguration {
    // Constructeur privé 
     private GameConfiguration() {
         // Valeurs par défaut
-        this.max_size_team = 4;
+        this.max_size_team = 3;
         this.difficulty = Difficulty.NORMAL;
     }
 

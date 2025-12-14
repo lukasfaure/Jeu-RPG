@@ -145,6 +145,9 @@ public class SimpleCombatManager implements CombatManager {
 
         attachCombatObservers();
 
+        // Début du combat = début du premier tour joueur
+        tickStates();
+
         notifyCombatEvent("Combat started between " + team1.getName() + " and " + team2.getName() + "!");
         notifyCombatStarted(team1, team2);
     }
@@ -302,9 +305,15 @@ public class SimpleCombatManager implements CombatManager {
         // Passage au tour IA
         activeTeam = team2;
 
+        // Début du tour IA
+        tickStates();
+
         // Tour IA
         turnCount++;
         executeTurn(team2, team1);
+
+        // Début du nouveau tour joueur
+        tickStates();
 
         // Nouveau tour joueur
         actedThisTurn.clear();
@@ -349,6 +358,18 @@ public class SimpleCombatManager implements CombatManager {
     // ---------------------------------------------------------------------
     // Helpers internes
     // ---------------------------------------------------------------------
+
+    // On fait avancer les états (Scared, etc.) au début du tour
+    // Ici on le fait seulement pour l'équipe qui joue (activeTeam)
+    private void tickStates() {
+        if (activeTeam == null) return;
+
+        for (GameCharacter c : activeTeam.getPlayers()) {
+            if (c != null && !c.isDead()) {
+                c.update();
+            }
+        }
+    }
 
     private boolean isValidPlayerActor(GameCharacter c) {
         if (c == null || c.isDead()) return false;
